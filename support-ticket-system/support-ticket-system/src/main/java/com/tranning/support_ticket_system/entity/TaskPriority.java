@@ -15,11 +15,15 @@ import lombok.Setter;
 @Table(name = "task_priority")
 public class TaskPriority{
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
 
     @Column(name = "priority", nullable = false, unique = true)
     private String priority;
+
+    public TaskPriority(String priority) {
+        this.priority = priority;
+    }
 
 }

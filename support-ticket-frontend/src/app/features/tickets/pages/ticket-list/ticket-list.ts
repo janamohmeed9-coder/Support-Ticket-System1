@@ -1,10 +1,11 @@
-
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
 
 import { Ticket as TicketModel } from '../../../../core/models/ticket.model';
 import { Ticket as TicketService } from '../../../../core/services/ticket';
+
+export type PriorityFilter = 'ALL' | 'HIGH' | 'MEDIUM' | 'LOW';
 
 @Component({
   selector: 'app-ticket-list',
@@ -16,6 +17,8 @@ import { Ticket as TicketService } from '../../../../core/services/ticket';
 export class TicketList implements OnInit {
 
   tickets: TicketModel[] = [];
+  selectedPriority: PriorityFilter = 'ALL';
+  readonly priorityOptions: PriorityFilter[] = ['ALL', 'HIGH', 'MEDIUM', 'LOW'];
   loading = true;
   errorMessage = '';
 
@@ -27,6 +30,20 @@ export class TicketList implements OnInit {
 
   ngOnInit(): void {
     this.loadTickets();
+  }
+
+  get filteredTickets(): TicketModel[] {
+    if (this.selectedPriority === 'ALL') {
+      return this.tickets;
+    }
+    return this.tickets.filter(
+      ticket => ticket.priorityName === this.selectedPriority
+    );
+  }
+
+  setPriorityFilter(priority: PriorityFilter): void {
+    this.selectedPriority = priority;
+    this.cdr.markForCheck();
   }
 
   loadTickets(): void {
@@ -51,7 +68,7 @@ export class TicketList implements OnInit {
 
   countByPriority(priority: string): number {
     return this.tickets.filter(
-      ticket => ticket.priority === priority
+      ticket => ticket.priorityName === priority
     ).length;
   }
 

@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Supportly — Complete Code Changes &amp; Architecture Walkthrough</title>
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --surface: #fffefa;
+      --surface-alt: #f2efe7;
+      --code-bg: #1e1b17;
+      --code-ink: #f4efe6;
+      --ink: #24211c;
+      --ink-muted: #6e685e;
+      --border: #e5e0d5;
+      --accent: #d96d30;
+      --accent-soft: #fff0e5;
+      --accent-ink: #a84b18;
+      --ok-bg: #eaf5ed;
+      --ok-ink: #34774c;
+      --warn-bg: #fff5df;
+      --warn-ink: #9c6e18;
+      --crit-bg: #fff0eb;
+      --crit-ink: #c64e3b;
+      --shadow: 0 1px 2px rgba(36, 33, 28, 0.05), 0 8px 24px rgba(36, 33, 28, 0.04);
+      --font-sans: "Avenir Next", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161411;
+        --surface: #201d18;
+        --surface-alt: #28241e;
+        --code-bg: #110f0d;
+        --code-ink: #ede7dd;
+        --ink: #eeece7;
+        --ink-muted: #a69f93;
+        --border: #353028;
+        --accent: #ef8a4f;
+        --accent-soft: #372318;
+        --accent-ink: #ffb387;
+        --ok-bg: #1b3123;
+        --ok-ink: #7ed19a;
+        --warn-bg: #332814;
+        --warn-ink: #f1c46b;
+        --crit-bg: #391e1a;
+        --crit-ink: #f0897a;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f7f6f2;
+      --surface: #fffefa;
+      --surface-alt: #f2efe7;
+      --code-bg: #1e1b17;
+      --code-ink: #f4efe6;
+      --ink: #24211c;
+      --ink-muted: #6e685e;
+      --border: #e5e0d5;
+      --accent: #d96d30;
+      --accent-soft: #fff0e5;
+      --accent-ink: #a84b18;
+      --ok-bg: #eaf5ed;
+      --ok-ink: #34774c;
+      --warn-bg: #fff5df;
+      --warn-ink: #9c6e18;
+      --crit-bg: #fff0eb;
+      --crit-ink: #c64e3b;
+      --shadow: 0 1px 2px rgba(36, 33, 28, 0.05), 0 8px 24px rgba(36, 33, 28, 0.04);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #161411;
+      --surface: #201d18;
+      --surface-alt: #28241e;
+      --code-bg: #110f0d;
+      --code-ink: #ede7dd;
+      --ink: #eeece7;
+      --ink-muted: #a69f93;
+      --border: #353028;
+      --accent: #ef8a4f;
+      --accent-soft: #372318;
+      --accent-ink: #ffb387;
+      --ok-bg: #1b3123;
+      --ok-ink: #7ed19a;
+      --warn-bg: #332814;
+      --warn-ink: #f1c46b;
+      --crit-bg: #391e1a;
+      --crit-ink: #f0897a;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px rgba(0, 0, 0, 0.25);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.62;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent-ink);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      color: var(--ink-muted);
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-pills a {
+      text-decoration: none;
+      color: var(--ink-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .nav-pills a:hover {
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 34px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-ink);
+      margin: 0 0 10px;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3.6vw, 40px);
+      line-height: 1.15;
+      margin: 0 0 14px;
+      text-wrap: balance;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 65ch;
+      color: var(--ink-muted);
+      font-size: 15.5px;
+    }
+
+    .rollup-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-size: 24px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .stat-note {
+      display: block;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      margin: 0 0 4px;
+      text-wrap: balance;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 0 0 8px;
+    }
+
+    .muted {
+      color: var(--ink-muted);
+      margin: 0;
+      font-size: 13.5px;
+    }
+
+    /* Flow Diagram */
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .step-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-radius: 9px;
+      padding: 8px 13px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .step-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .svg-stage {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      overflow-x: auto;
+    }
+
+    .svg-stage svg {
+      width: 100%;
+      min-width: 520px;
+      height: auto;
+      display: block;
+    }
+
+    .node-box {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 1.5;
+      transition: stroke 0.18s ease, fill 0.18s ease;
+    }
+
+    .node-box.active {
+      fill: var(--accent-soft);
+      stroke: var(--accent);
+      stroke-width: 2.2;
+    }
+
+    .node-title {
+      fill: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .node-sub {
+      fill: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .edge-line {
+      stroke: var(--border);
+      stroke-width: 2;
+      fill: none;
+      transition: stroke 0.18s ease;
+    }
+
+    .edge-line.active {
+      stroke: var(--accent);
+      stroke-width: 2.6;
+    }
+
+    .flow-detail {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .flow-badge {
+      display: inline-block;
+      align-self: flex-start;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    /* Walkthrough Cards */
+    .walkthrough-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .topic-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .topic-card ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13.5px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .topic-card code {
+      background: var(--surface);
+    }
+
+    /* Filterable Code Ledger */
+    .ledger-controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink-muted);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .search-input {
+      min-width: 240px;
+      flex: 0 1 300px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .ledger-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .change-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .change-item[hidden] {
+      display: none;
+    }
+
+    .change-head {
+      padding: 13px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .change-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .file-path {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .pill-new {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+
+    .pill-mod {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+    }
+
+    .pill-area {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+    }
+
+    .change-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .change-why {
+      margin: 0;
+      font-size: 13.5px;
+      max-width: 78ch;
+    }
+
+    .code-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+
+    .code-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #b8b0a3;
+    }
+
+    .copy-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: transparent;
+      color: #f4efe6;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: #ffb387;
+    }
+
+    pre {
+      margin: 0;
+      padding: 13px 14px;
+      overflow-x: auto;
+      color: var(--code-ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.52;
+      tab-size: 2;
+    }
+
+    /* Verification table */
+    .table-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status-pass {
+      display: inline-block;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      font-weight: 700;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .run-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .empty-msg {
+      padding: 22px;
+      text-align: center;
+      color: var(--ink-muted);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    @media (max-width: 900px) {
+      .intro,
+      .flow-grid,
+      .walkthrough-grid,
+      .run-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .node-box,
+      .edge-line {
+        transition: none;
+      }
+    }
+
+    @media print {
+      .topbar,
+      .ledger-controls,
+      .copy-btn {
+        display: none;
+      }
+      .panel,
+      .stat,
+      .change-item {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+      .change-item[hidden] {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">S</div>
+        <div>
+          <span>Supportly</span>
+          <span class="brand-sub"> / Engineering Change Report</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <nav class="nav-pills" aria-label="Page sections">
+          <a href="#flow">Request Flow</a>
+          <a href="#summary">Architecture</a>
+          <a href="#ledger">Exact Code</a>
+          <a href="#verification">Verification</a>
+        </nav>
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle color theme">Theme: Auto</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Support Ticket System &middot; Codebase Changelog</p>
+        <h1>Backend, Frontend, Priority &amp; Requester User Auth</h1>
+        <p class="lead">
+          Exact record of every compile fix, entity repair, REST endpoint, Angular route/zoneless fix,
+          <code>priority</code> workflow, real <code>requesterUser</code> registration, and simple Login / Sign Up flow
+          verified across Spring Boot 4.2.0 and Angular 21.
+        </p>
+      </div>
+      <div class="rollup-grid" aria-label="Change summary counts">
+        <div class="stat">
+          <span class="stat-label">Backend Tests</span>
+          <span class="stat-val">3 / 3</span>
+          <span class="stat-note">Spring Boot MockMvc + H2</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Frontend Tests</span>
+          <span class="stat-val">9 / 9</span>
+          <span class="stat-note">7 Vitest spec files</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">New Endpoints</span>
+          <span class="stat-val">4</span>
+          <span class="stat-note">Auth, Categories, Priorities</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Live E2E Suite</span>
+          <span class="stat-val">PASS</span>
+          <span class="stat-note">Zero server log errors</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="flow">
+      <div class="panel-head">
+        <div>
+          <h2>End-to-End Request &amp; Auth Flow</h2>
+          <p class="muted">Select a stage to inspect how <code>AuthController</code>, <code>PriorityController</code>, <code>TicketService</code>, and Angular screens connect.</p>
+        </div>
+      </div>
+
+      <div class="flow-steps" role="group" aria-label="Flow stages">
+        <button type="button" class="step-btn" data-step="0" aria-pressed="true">1. Sign Up / Login</button>
+        <button type="button" class="step-btn" data-step="1" aria-pressed="false">2. Route Guard &amp; Shell</button>
+        <button type="button" class="step-btn" data-step="2" aria-pressed="false">3. Priorities &amp; Categories</button>
+        <button type="button" class="step-btn" data-step="3" aria-pressed="false">4. Create / Edit Ticket</button>
+        <button type="button" class="step-btn" data-step="4" aria-pressed="false">5. Priority Filter &amp; CRUD</button>
+      </div>
+
+      <div class="flow-grid">
+        <div class="svg-stage">
+          <svg viewBox="0 0 660 250" role="img" aria-label="Interactive architecture diagram showing Angular frontend calling Spring Boot controllers and PostgreSQL or H2 entities">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+
+            <!-- Edges -->
+            <path id="edge-auth" class="edge-line active" d="M 190 52 L 248 52" marker-end="url(#arrow)"></path>
+            <path id="edge-guard" class="edge-line" d="M 105 84 L 105 142" marker-end="url(#arrow)"></path>
+            <path id="edge-lookup" class="edge-line" d="M 190 165 L 248 126" marker-end="url(#arrow)"></path>
+            <path id="edge-ticket" class="edge-line" d="M 190 190 L 248 196" marker-end="url(#arrow)"></path>
+            <path id="edge-svc-auth" class="edge-line active" d="M 435 52 L 485 52" marker-end="url(#arrow)"></path>
+            <path id="edge-svc-ticket" class="edge-line" d="M 435 196 L 485 162" marker-end="url(#arrow)"></path>
+            <path id="edge-svc-prio" class="edge-line" d="M 435 126 L 485 135" marker-end="url(#arrow)"></path>
+
+            <!-- Column 1: Angular -->
+            <rect id="node-fe-auth" class="node-box active" x="20" y="20" width="170" height="64" rx="10"></rect>
+            <text class="node-title" x="34" y="46">Login &amp; Signup</text>
+            <text class="node-sub" x="34" y="65">AuthService + Signal</text>
+
+            <rect id="node-fe-tickets" class="node-box" x="20" y="142" width="170" height="78" rx="10"></rect>
+            <text class="node-title" x="34" y="168">Ticket Pages</text>
+            <text class="node-sub" x="34" y="187">authGuard + Priority UI</text>
+            <text class="node-sub" x="34" y="203">requesterUserId bound</text>
+
+            <!-- Column 2: Spring Controllers -->
+            <rect id="node-be-auth" class="node-box active" x="250" y="20" width="185" height="64" rx="10"></rect>
+            <text class="node-title" x="264" y="46">AuthController</text>
+            <text class="node-sub" x="264" y="65">/api/auth/{signup,login}</text>
+
+            <rect id="node-be-lookup" class="node-box" x="250" y="96" width="185" height="58" rx="10"></rect>
+            <text class="node-title" x="264" y="121">Lookup Controllers</text>
+            <text class="node-sub" x="264" y="139">/api/{priorities,categories}</text>
+
+            <rect id="node-be-ticket" class="node-box" x="250" y="166" width="185" height="64" rx="10"></rect>
+            <text class="node-title" x="264" y="192">TicketController</text>
+            <text class="node-sub" x="264" y="211">/api/tickets/** CRUD</text>
+
+            <!-- Column 3: Services & Entities -->
+            <rect id="node-db-user" class="node-box active" x="488" y="20" width="152" height="64" rx="10"></rect>
+            <text class="node-title" x="502" y="46">User (users)</text>
+            <text class="node-sub" x="502" y="65">PBKDF2 salted hash</text>
+
+            <rect id="node-db-ticket" class="node-box" x="488" y="106" width="152" height="124" rx="10"></rect>
+            <text class="node-title" x="502" y="132">Ticket (tickets)</text>
+            <text class="node-sub" x="502" y="152">&rarr; requesterUser</text>
+            <text class="node-sub" x="502" y="170">&rarr; TaskPriority</text>
+            <text class="node-sub" x="502" y="188">&rarr; TaskCategory</text>
+            <text class="node-sub" x="502" y="206">&rarr; TaskStatus (OPEN)</text>
+          </svg>
+        </div>
+
+        <div class="flow-detail" id="flowDetail" aria-live="polite">
+          <span class="flow-badge" id="flowBadge">POST /api/auth/signup &amp; /login</span>
+          <h3 id="flowTitle">1. Real Account Registration &amp; Login</h3>
+          <p class="muted" id="flowDesc">
+            Users sign up or log in with email and password. <code>AuthService</code> hashes passwords with
+            <code>PBKDF2WithHmacSHA256</code> + 16-byte random salt, checks duplicates (<code>409 Conflict</code>)
+            or invalid credentials (<code>401 Unauthorized</code>), and returns <code>{ userId, email }</code>.
+          </p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>Payload / Response</span></div>
+            <pre id="flowCode">POST /api/auth/signup {"email":"alice@example.com","password":"secret123"}
+&rarr; 201 Created {"userId": 1, "email": "alice@example.com"}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="summary">
+      <div class="panel-head">
+        <div>
+          <h2>What Changed &amp; Why</h2>
+          <p class="muted">Organized by subsystem so every root cause and its resolution is easy to audit.</p>
+        </div>
+      </div>
+
+      <div class="walkthrough-grid">
+        <article class="topic-card">
+          <h3>1. JPA Entities, Repositories &amp; Seeding</h3>
+          <ul>
+            <li>Fixed <code>Ticket.java</code>: replaced invalid <code>@JoinColumn(name = "id")</code> on the primary key with <code>@Column(name = "id")</code>, expanded <code>description</code> to <code>TEXT</code> (matching 1000-char DTO limit), and preserved explicit <code>createdAt</code> in <code>@PrePersist</code>.</li>
+            <li>Standardized <code>TaskPriority</code>, <code>TaskStatus</code>, and <code>User</code> on <code>GenerationType.IDENTITY</code> to align seeded IDs (<code>1, 2, 3</code>) across tables.</li>
+            <li>Created <code>UserRepository</code> and <code>StatusRepository</code>, updated <code>DataInitializer</code> to seed <code>OPEN</code>, <code>IN_PROGRESS</code>, <code>RESOLVED</code>, <code>CLOSED</code>, and updated <code>TicketRepository</code> with <code>LEFT JOIN FETCH</code> across all 4 associations.</li>
+          </ul>
+        </article>
+
+        <article class="topic-card">
+          <h3>2. Auth &amp; Real <code>requesterUser</code></h3>
+          <ul>
+            <li>Added <code>AuthController</code> (<code>/api/auth/signup</code>, <code>/api/auth/login</code>), <code>AuthService</code> (PBKDF2 salted password hashing, zero extra Maven jars), <code>ConflictException</code> (409), and <code>UnauthorizedException</code> (401).</li>
+            <li>Updated <code>CreateTicketRequest</code> with <code>requesterUserId</code> + <code>@AssertTrue isRequesterPresent()</code> and <code>TicketResponse</code> with <code>requesterUserId</code>.</li>
+            <li>Replaced temporary user auto-creation in <code>TicketService</code> with <code>resolveRequesterUser</code>, requiring a real persisted <code>User</code>.</li>
+          </ul>
+        </article>
+
+        <article class="topic-card">
+          <h3>3. Priority End-to-End</h3>
+          <ul>
+            <li>Added <code>CategoryController</code> (<code>GET /api/categories</code>) and <code>PriorityController</code> (<code>GET /api/priorities</code>) backed by <code>LookupItemResponse</code>.</li>
+            <li>Updated <code>CreateTicket</code> and <code>EditTicket</code> to load live priorities/categories from the backend and bind numeric IDs via <code>[ngValue]</code> instead of string values.</li>
+            <li>Added interactive priority filter chips (<code>All Priorities</code>, <code>HIGH</code>, <code>MEDIUM</code>, <code>LOW</code>) and priority summary cards in <code>TicketList</code>.</li>
+          </ul>
+        </article>
+
+        <article class="topic-card">
+          <h3>4. Frontend Routing, Zoneless UI &amp; Simple Auth UX</h3>
+          <ul>
+            <li>Moved <code>tickets/:id/edit</code> above the <code>**</code> wildcard in <code>app.routes.ts</code> so edit links no longer redirect away.</li>
+            <li>Added <code>AuthService</code> (Signal + <code>localStorage</code>), <code>authGuard</code> / <code>guestGuard</code>, and minimal <code>Login</code> / <code>Signup</code> pages in Supportly's visual style.</li>
+            <li>Added <code>ChangeDetectorRef.markForCheck()</code> for Angular 21 zoneless rendering, separated <code>loadError</code> vs <code>submitError</code> in <code>EditTicket</code>, and fixed all Angular Vitest + Spring Boot MockMvc tests.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" id="ledger">
+      <div class="panel-head">
+        <div>
+          <h2>Exact Code Changes</h2>
+          <p class="muted">Filter by area or search by file path, class, or symbol. Click Copy on any snippet.</p>
+        </div>
+      </div>
+
+      <div class="ledger-controls">
+        <div class="filter-row" role="group" aria-label="Filter code changes">
+          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-btn" data-filter="backend" aria-pressed="false">Backend</button>
+          <button type="button" class="filter-btn" data-filter="frontend" aria-pressed="false">Frontend</button>
+          <button type="button" class="filter-btn" data-filter="auth" aria-pressed="false">Auth &amp; User</button>
+          <button type="button" class="filter-btn" data-filter="priority" aria-pressed="false">Priority</button>
+          <button type="button" class="filter-btn" data-filter="tests" aria-pressed="false">Tests &amp; Config</button>
+        </div>
+        <input
+          type="search"
+          id="ledgerSearch"
+          class="search-input"
+          placeholder="Search file path or symbol..."
+          aria-label="Search code changes"
+        />
+      </div>
+
+      <div class="ledger-list" id="ledgerList">
+        <!-- 1. AuthController -->
+        <article class="change-item" data-tags="backend auth">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-new">New</span>
+              <span class="pill pill-area">Backend Auth</span>
+              <span class="file-path">support-ticket-system/src/main/java/com/tranning/support_ticket_system/controllers/AuthController.java</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Exposes <code>POST /api/auth/signup</code> (201) and <code>POST /api/auth/login</code> (200) validated via Jakarta Bean Validation.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>AuthController.java</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+
+    @PostMapping("/signup")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse signup(@Valid @RequestBody AuthRequest request) {
+        return authService.signup(request);
+    }
+
+    @PostMapping("/login")
+    public AuthResponse login(@Valid @RequestBody AuthRequest request) {
+        return authService.login(request);
+    }
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. AuthService -->
+        <article class="change-item" data-tags="backend auth">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-new">New</span>
+              <span class="pill pill-area">Backend Auth</span>
+              <span class="file-path">support-ticket-system/src/main/java/com/tranning/support_ticket_system/service/AuthService.java</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Normalizes email, enforces unique accounts (<code>409 Conflict</code>), hashes passwords with <code>PBKDF2WithHmacSHA256</code> + 16-byte salt, and verifies logins in constant time (<code>401 Unauthorized</code> on mismatch).</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>AuthService.java</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>@Transactional
+public AuthResponse signup(AuthRequest request) {
+    String email = normalizeEmail(request.getEmail());
+
+    if (userRepository.existsByEmailIgnoreCase(email)) {
+        throw new ConflictException("An account with this email already exists");
+    }
+
+    User saved = userRepository.save(new User(email, hashPassword(request.getPassword())));
+    return new AuthResponse(saved.getId(), saved.getEmail());
+}
+
+@Transactional(readOnly = true)
+public AuthResponse login(AuthRequest request) {
+    String email = normalizeEmail(request.getEmail());
+
+    User user = userRepository.findByEmailIgnoreCase(email)
+            .orElseThrow(() -&gt; new UnauthorizedException("Invalid email or password"));
+
+    if (!verifyPassword(request.getPassword(), user.getPassword())) {
+        throw new UnauthorizedException("Invalid email or password");
+    }
+
+    return new AuthResponse(user.getId(), user.getEmail());
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3. Ticket.java -->
+        <article class="change-item" data-tags="backend">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-mod">Modified</span>
+              <span class="pill pill-area">Entity</span>
+              <span class="file-path">support-ticket-system/src/main/java/com/tranning/support_ticket_system/entity/Ticket.java</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Replaced <code>@JoinColumn(name = "id")</code> with <code>@Column(name = "id")</code>, widened <code>description</code> to <code>TEXT</code>, and made <code>@PrePersist</code> preserve an already-populated timestamp.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>Ticket.java</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>@Id
+@GeneratedValue(strategy = GenerationType.IDENTITY)
+@Column(name = "id")
+private Long id;
+
+@Column(name = "description", columnDefinition = "TEXT")
+private String description;
+
+@PrePersist
+public void beforeInsert(){
+    if (this.createdAt == null) {
+        this.createdAt = LocalDateTime.now();
+    }
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4. PriorityController & CategoryController -->
+        <article class="change-item" data-tags="backend priority">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-new">New</span>
+              <span class="pill pill-area">Lookup API</span>
+              <span class="file-path">support-ticket-system/src/main/java/com/tranning/support_ticket_system/controllers/PriorityController.java &amp; CategoryController.java</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Serves ordered database priority and category records so the Angular dropdowns always submit real persisted IDs.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>PriorityController.java</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>@RestController
+@RequestMapping("/api/priorities")
+@RequiredArgsConstructor
+public class PriorityController {
+
+    private final PriorityRepository priorityRepository;
+
+    @GetMapping
+    public List&lt;LookupItemResponse&gt; getAllPriorities() {
+        return priorityRepository.findAll(Sort.by(Sort.Direction.ASC, "id"))
+                .stream()
+                .map(p -&gt; new LookupItemResponse(p.getId(), p.getPriority()))
+                .toList();
+    }
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5. CreateTicketRequest & TicketResponse -->
+        <article class="change-item" data-tags="backend auth priority">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-mod">Modified</span>
+              <span class="pill pill-area">DTOs</span>
+              <span class="file-path">support-ticket-system/src/main/java/com/tranning/support_ticket_system/dto/request/CreateTicketRequest.java &amp; TicketResponse.java</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Added <code>requesterUserId</code> + <code>@AssertTrue isRequesterPresent()</code> on the request DTO, and exposed <code>requesterUserId</code>, <code>statusId</code>, and <code>statusName</code> alongside <code>priorityId</code> / <code>priorityName</code> on responses.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>CreateTicketRequest.java</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>@Positive(message = "Requester user ID must be positive")
+private Long requesterUserId;
+
+@Email(message = "invalid email")
+@Pattern(
+        regexp = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+        message = "Email must have a valid domain extension"
+)
+private String requesterEmail;
+
+@NotNull(message = "Priority is required")
+@Positive(message = "Priority ID must be positive")
+private Long priorityId;
+
+@AssertTrue(message = "Requester user is required")
+public boolean isRequesterPresent() {
+    return requesterUserId != null || (requesterEmail != null &amp;&amp; !requesterEmail.isBlank());
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6. TicketService & TicketRepository & DataInitializer -->
+        <article class="change-item" data-tags="backend auth priority">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-mod">Modified</span>
+              <span class="pill pill-area">Service &amp; JPA</span>
+              <span class="file-path">support-ticket-system/src/main/java/com/tranning/support_ticket_system/service/TicketService.java</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Fixed compilation errors from the previous entity refactor, linked tickets to registered <code>User</code> rows via <code>resolveRequesterUser</code>, assigned seeded <code>OPEN</code> status, and fetched all 4 relationships via <code>TicketRepository.findAllWithDetails()</code> / <code>findByIdWithDetails()</code>.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>TicketService.java</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>private User resolveRequesterUser(CreateTicketRequest request) {
+    if (request.getRequesterUserId() != null) {
+        return userRepository.findById(request.getRequesterUserId())
+                .orElseThrow(() -&gt;
+                        new ResourceNotFoundException("Requester user not found"));
+    }
+
+    String email = request.getRequesterEmail().trim();
+    return userRepository.findByEmailIgnoreCase(email)
+            .orElseThrow(() -&gt;
+                    new ResourceNotFoundException("Requester user not found. Please sign up first."));
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 7. GlobalExceptionHandler & CorsConfig -->
+        <article class="change-item" data-tags="backend auth">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-mod">Modified</span>
+              <span class="pill pill-area">HTTP &amp; CORS</span>
+              <span class="file-path">GlobalExceptionHandler.java &amp; CorsConfig.java</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Returns structured JSON error payloads (<code>{"message": "..."}</code>) for 404/409/401 responses and permits both <code>http://localhost:4200</code> and <code>http://127.0.0.1:4200</code>.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>GlobalExceptionHandler.java</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>@ExceptionHandler(ConflictException.class)
+public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleConflict(ConflictException exception) {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(Map.of("message", exception.getMessage()));
+}
+
+@ExceptionHandler(UnauthorizedException.class)
+public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleUnauthorized(UnauthorizedException exception) {
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body(Map.of("message", exception.getMessage()));
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 8. Frontend AuthService & Guards -->
+        <article class="change-item" data-tags="frontend auth">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-new">New</span>
+              <span class="pill pill-area">Angular Auth</span>
+              <span class="file-path">support-ticket-frontend/src/app/core/services/auth.ts &amp; guards/auth.guard.ts</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Stores the active user (<code>{ userId, email }</code>) in a Signal backed by <code>localStorage</code> (<code>supportly_user</code>), and guards ticket routes vs guest auth routes.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>auth.guard.ts</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>export const authGuard: CanActivateFn = () =&gt; {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  return authService.isLoggedIn() ? true : router.createUrlTree(['/login']);
+};
+
+export const guestGuard: CanActivateFn = () =&gt; {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  return authService.isLoggedIn() ? router.createUrlTree(['/tickets']) : true;
+};</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 9. Login & Signup Pages + Routes -->
+        <article class="change-item" data-tags="frontend auth">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-new">New</span>
+              <span class="pill pill-area">Angular Pages</span>
+              <span class="file-path">support-ticket-frontend/src/app/features/auth/pages/{login,signup}/* &amp; app.routes.ts</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Adds clean Login and Sign Up screens matching Supportly's palette, fixes the unreachable <code>tickets/:id/edit</code> route order, hides the sidebar when logged out, and adds user email + Log out in the topbar.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>app.routes.ts</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>export const routes: Routes = [
+  { path: '', redirectTo: 'tickets', pathMatch: 'full' },
+  { path: 'login', component: Login, canActivate: [guestGuard] },
+  { path: 'signup', component: Signup, canActivate: [guestGuard] },
+  { path: 'tickets/new', component: CreateTicket, canActivate: [authGuard] },
+  { path: 'tickets/:id/edit', component: EditTicket, canActivate: [authGuard] },
+  { path: 'tickets', component: TicketList, canActivate: [authGuard] },
+  { path: '**', redirectTo: 'tickets' }
+];</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 10. CreateTicket & EditTicket (requesterUser + Priority) -->
+        <article class="change-item" data-tags="frontend auth priority">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-mod">Modified</span>
+              <span class="pill pill-area">Ticket Forms</span>
+              <span class="file-path">create-ticket.ts &amp; edit-ticket.ts</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Pre-fills and locks <code>requesterEmail</code> to the logged-in user, sends <code>requesterUserId</code>, loads dynamic priorities/categories via <code>TicketService</code>, binds numeric IDs via <code>[ngValue]</code>, separates <code>loadError</code> from <code>submitError</code>, and calls <code>cdr.markForCheck()</code> for zoneless Angular.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>create-ticket.ts</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>const request: CreateTicketRequest = {
+  title: this.ticketForm.value.title!,
+  description: this.ticketForm.value.description!,
+  requesterUserId: currentUser.userId,
+  requesterEmail: currentUser.email,
+  priorityId: Number(this.ticketForm.value.priorityId),
+  categoryId: Number(this.ticketForm.value.categoryId)
+};</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 11. TicketList Priority Filter -->
+        <article class="change-item" data-tags="frontend priority">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-mod">Modified</span>
+              <span class="pill pill-area">Ticket List</span>
+              <span class="file-path">support-ticket-frontend/src/app/features/tickets/pages/ticket-list/ticket-list.{ts,html,css}</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Adds interactive priority filter chips (<code>ALL</code>, <code>HIGH</code>, <code>MEDIUM</code>, <code>LOW</code>), null-safe badge class binding, and empty-filter messaging.</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>ticket-list.ts</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>get filteredTickets(): TicketModel[] {
+  if (this.selectedPriority === 'ALL') {
+    return this.tickets;
+  }
+  return this.tickets.filter(
+    ticket =&gt; ticket.priorityName === this.selectedPriority
+  );
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 12. Tests & H2 Profile -->
+        <article class="change-item" data-tags="backend frontend tests">
+          <div class="change-head">
+            <div class="change-title">
+              <span class="pill pill-mod">Modified</span>
+              <span class="pill pill-area">Tests &amp; Build</span>
+              <span class="file-path">SupportTicketSystemApplicationTests.java, pom.xml, application-h2.properties &amp; Angular *.spec.ts</span>
+            </div>
+          </div>
+          <div class="change-body">
+            <p class="change-why">Added <code>com.h2database:h2</code> and <code>h2</code> Spring profile (preserving PostgreSQL as default), wrote Spring Boot MockMvc integration tests covering auth + priority + requesterUser CRUD, and fixed/added all 7 Angular Vitest specs (including new <code>login.spec.ts</code>, <code>signup.spec.ts</code>, and <code>edit-ticket.spec.ts</code>).</p>
+            <div class="code-wrap">
+              <div class="code-bar"><span>SupportTicketSystemApplicationTests.java (assertion excerpt)</span><button type="button" class="copy-btn">Copy</button></div>
+              <pre>mockMvc.perform(put("/api/tickets/{id}", ticketId)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(updatePayload))
+    .andExpect(status().isOk())
+    .andExpect(jsonPath("$.requesterUserId").value(bobId))
+    .andExpect(jsonPath("$.priorityName").value("HIGH"));</pre>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="empty-msg" id="ledgerEmpty" hidden>No changes match the current filter and search term.</div>
+    </section>
+
+    <section class="panel" id="verification">
+      <div class="panel-head">
+        <div>
+          <h2>Verification &amp; Local Run Guide</h2>
+          <p class="muted">Observed results from the automated build, test, and live E2E verification loop.</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Check</th>
+              <th>Command / Scope</th>
+              <th>Observed Result</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Backend Integration Tests</td>
+              <td><code>./mvnw test -o -Daether.syncContext.named.factory=noop</code></td>
+              <td>3 / 3 tests passed (context, seeded lookups, auth signup/login/409/401, ticket CRUD with <code>requesterUserId</code> &amp; <code>priorityId</code>).</td>
+              <td><span class="status-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>Frontend Production Build</td>
+              <td><code>CI=true NG_CLI_ANALYTICS=false npm run build</code></td>
+              <td>Built <code>main-6VV3ZCBP.js</code> (357.09 kB) with 0 TypeScript or template errors.</td>
+              <td><span class="status-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>Frontend Unit Tests</td>
+              <td><code>CI=true NG_CLI_ANALYTICS=false npx ng test --watch=false</code></td>
+              <td>7 / 7 spec files passed, 9 / 9 Vitest assertions passed.</td>
+              <td><span class="status-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>Live Full-Stack E2E Check</td>
+              <td>Spring Boot (<code>h2</code> profile) + Angular <code>ng serve</code> simultaneously</td>
+              <td>All routes (<code>/login</code>, <code>/signup</code>, <code>/tickets</code>, <code>/tickets/new</code>, <code>/tickets/1/edit</code>), CORS preflight, Auth 201/409/401/200, Priorities/Categories, and Ticket CRUD 201/200/204/404 passed with zero unexpected log errors.</td>
+              <td><span class="status-pass">PASS</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="run-grid">
+        <div class="code-wrap">
+          <div class="code-bar"><span>Backend (PostgreSQL default)</span><button type="button" class="copy-btn">Copy</button></div>
+          <pre>cd support-ticket-system/support-ticket-system
+./mvnw spring-boot:run</pre>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar"><span>Backend (H2 in-memory profile)</span><button type="button" class="copy-btn">Copy</button></div>
+          <pre>cd support-ticket-system/support-ticket-system
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--spring.profiles.active=h2"</pre>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar"><span>Frontend (Angular dev server)</span><button type="button" class="copy-btn">Copy</button></div>
+          <pre>cd support-ticket-frontend
+npm start</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var themeBtn = document.getElementById("themeToggle");
+      var savedTheme = localStorage.getItem("supportly_doc_theme");
+
+      function applyTheme(mode) {
+        if (mode === "light" || mode === "dark") {
+          root.setAttribute("data-theme", mode);
+          themeBtn.textContent = "Theme: " + (mode === "dark" ? "Dark" : "Light");
+        } else {
+          root.removeAttribute("data-theme");
+          themeBtn.textContent = "Theme: Auto";
+        }
+      }
+
+      applyTheme(savedTheme);
+
+      themeBtn.addEventListener("click", function () {
+        var current = root.getAttribute("data-theme");
+        var next = current === "dark" ? "light" : current === "light" ? "" : "dark";
+        if (next) {
+          localStorage.setItem("supportly_doc_theme", next);
+        } else {
+          localStorage.removeItem("supportly_doc_theme");
+        }
+        applyTheme(next);
+      });
+
+      var flowSteps = [
+        {
+          badge: "POST /api/auth/signup & /login",
+          title: "1. Real Account Registration & Login",
+          desc: "Users create an account or sign in via Login / Signup pages. AuthService hashes passwords with PBKDF2WithHmacSHA256 + 16-byte random salt and stores { userId, email } in an Angular Signal + localStorage.",
+          code: "POST /api/auth/signup {\"email\":\"alice@example.com\",\"password\":\"secret123\"}\n-> 201 Created {\"userId\": 1, \"email\": \"alice@example.com\"}",
+          nodes: ["node-fe-auth", "node-be-auth", "node-db-user"],
+          edges: ["edge-auth", "edge-svc-auth"]
+        },
+        {
+          badge: "CanActivateFn: authGuard & guestGuard",
+          title: "2. Route Guards & Authenticated Workspace",
+          desc: "Unauthenticated visits to /tickets, /tickets/new, or /tickets/:id/edit redirect to /login. Logged-in users see the Supportly sidebar, their email, and a Log out button in the topbar.",
+          code: "authGuard -> AuthService.isLoggedIn() ? true : router.createUrlTree(['/login'])",
+          nodes: ["node-fe-auth", "node-fe-tickets"],
+          edges: ["edge-guard"]
+        },
+        {
+          badge: "GET /api/priorities & /api/categories",
+          title: "3. Dynamic Priorities & Categories",
+          desc: "DataInitializer seeds LOW/MEDIUM/HIGH priorities and BUG/ENHANCEMENT/SECURITY categories with sequential IDENTITY IDs. Angular loads live LookupOption[] lists and binds numeric IDs via [ngValue].",
+          code: "GET /api/priorities -> [{\"id\":1,\"name\":\"LOW\"},{\"id\":2,\"name\":\"MEDIUM\"},{\"id\":3,\"name\":\"HIGH\"}]",
+          nodes: ["node-fe-tickets", "node-be-lookup", "node-db-ticket"],
+          edges: ["edge-lookup", "edge-svc-prio"]
+        },
+        {
+          badge: "POST & PUT /api/tickets",
+          title: "4. Ticket Creation & Editing with requesterUserId",
+          desc: "CreateTicket and EditTicket bind the logged-in requesterUserId + requesterEmail (readonly) and chosen priorityId. TicketService resolves the persisted User, TaskPriority, TaskCategory, and TaskStatus (OPEN).",
+          code: "POST /api/tickets {\"title\":\"...\",\"requesterUserId\":1,\"priorityId\":3,\"categoryId\":1}\n-> 201 Created {\"id\":1,\"requesterUserId\":1,\"priorityName\":\"HIGH\",\"statusName\":\"OPEN\"}",
+          nodes: ["node-fe-tickets", "node-be-ticket", "node-db-ticket"],
+          edges: ["edge-ticket", "edge-svc-ticket"]
+        },
+        {
+          badge: "GET /api/tickets & Priority Filter",
+          title: "5. Priority Filtering, Counts & Delete",
+          desc: "TicketList joins all details in one query (findAllWithDetails), displays summary counts for High/Medium/Low priority, filters rows client-side with priority chips, and routes safely to /tickets/:id/edit.",
+          code: "PUT /api/tickets/1 (priority LOW -> HIGH) -> 200 OK\nDELETE /api/tickets/1 -> 204 No Content",
+          nodes: ["node-fe-tickets", "node-be-ticket", "node-db-ticket"],
+          edges: ["edge-ticket", "edge-svc-ticket"]
+        }
+      ];
+
+      var stepButtons = document.querySelectorAll(".step-btn");
+      var allNodes = document.querySelectorAll(".node-box");
+      var allEdges = document.querySelectorAll(".edge-line");
+      var flowBadge = document.getElementById("flowBadge");
+      var flowTitle = document.getElementById("flowTitle");
+      var flowDesc = document.getElementById("flowDesc");
+      var flowCode = document.getElementById("flowCode");
+
+      function selectStep(idx) {
+        var step = flowSteps[idx];
+        stepButtons.forEach(function (btn, i) {
+          btn.setAttribute("aria-pressed", i === idx ? "true" : "false");
+        });
+        allNodes.forEach(function (el) {
+          el.classList.toggle("active", step.nodes.indexOf(el.id) !== -1);
+        });
+        allEdges.forEach(function (el) {
+          el.classList.toggle("active", step.edges.indexOf(el.id) !== -1);
+        });
+        flowBadge.textContent = step.badge;
+        flowTitle.textContent = step.title;
+        flowDesc.textContent = step.desc;
+        flowCode.textContent = step.code;
+      }
+
+      stepButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectStep(Number(btn.getAttribute("data-step")));
+        });
+      });
+
+      var filterButtons = document.querySelectorAll(".filter-btn");
+      var searchInput = document.getElementById("ledgerSearch");
+      var changeItems = document.querySelectorAll(".change-item");
+      var emptyMsg = document.getElementById("ledgerEmpty");
+      var activeFilter = "all";
+
+      function applyLedgerFilter() {
+        var query = (searchInput.value || "").trim().toLowerCase();
+        var visibleCount = 0;
+
+        changeItems.forEach(function (item) {
+          var tags = (item.getAttribute("data-tags") || "").split(/\s+/);
+          var matchesTag = activeFilter === "all" || tags.indexOf(activeFilter) !== -1;
+          var text = item.textContent.toLowerCase();
+          var matchesSearch = !query || text.indexOf(query) !== -1;
+          var show = matchesTag && matchesSearch;
+          item.hidden = !show;
+          if (show) {
+            visibleCount += 1;
+          }
+        });
+
+        emptyMsg.hidden = visibleCount > 0;
+      }
+
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeFilter = btn.getAttribute("data-filter") || "all";
+          filterButtons.forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          applyLedgerFilter();
+        });
+      });
+
+      searchInput.addEventListener("input", applyLedgerFilter);
+
+      document.querySelectorAll(".copy-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var pre = btn.closest(".code-wrap").querySelector("pre");
+          var text = pre ? pre.textContent : "";
+          if (!navigator.clipboard) {
+            return;
+          }
+          navigator.clipboard.writeText(text).then(function () {
+            var old = btn.textContent;
+            btn.textContent = "Copied";
+            setTimeout(function () {
+              btn.textContent = old;
+            }, 1300);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

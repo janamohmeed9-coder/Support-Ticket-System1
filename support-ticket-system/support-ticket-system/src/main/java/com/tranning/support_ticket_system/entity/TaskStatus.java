@@ -15,10 +15,14 @@ import lombok.Setter;
 public class TaskStatus {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
 
     @Column(name = "status", nullable = false, unique = true)
     private String status;
+
+    public TaskStatus(String status) {
+        this.status = status;
+    }
 }

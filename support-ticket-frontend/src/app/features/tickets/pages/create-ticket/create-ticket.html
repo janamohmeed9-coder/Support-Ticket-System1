@@ -71,14 +71,14 @@
 
     
     <div class="form-group">
-      <label for="email">Requester Email <span>*</span></label>
+      <label for="email">Requester User <span>*</span></label>
 
       <input
         id="email"
         type="email"
         formControlName="requesterEmail"
         placeholder="name@example.com"
-       
+        readonly
       />
 
       <small *ngIf="ticketForm.get('requesterEmail')?.touched && ticketForm.get('requesterEmail')?.hasError('required')">
@@ -99,13 +99,13 @@
 
       <div class="form-group">
         <label for="priority">Priority <span>*</span></label>
-       <select id="priority" formControlName="priority">
-  <option value="" disabled>Select priority</option>
-  <option value="LOW">Low</option>
-  <option value="MEDIUM">Medium</option>
-  <option value="HIGH">High</option>
+       <select id="priority" formControlName="priorityId">
+  <option [ngValue]="null" disabled>Select priority</option>
+  <option *ngFor="let priority of priorities" [ngValue]="priority.id">
+    {{ priority.name }}
+  </option>
 </select>
-<small *ngIf="ticketForm.get('priority')?.touched &&ticketForm.get('priority')?.hasError('required')">
+<small *ngIf="ticketForm.get('priorityId')?.touched && ticketForm.get('priorityId')?.hasError('required')">
   Please select a priority.
 </small>
 
@@ -115,8 +115,8 @@
       <div class="form-group">
         <label for="category">Category <span>*</span></label>
         <select id="category" formControlName="categoryId">
-  <option value="" disabled>Select category</option>
-  <option *ngFor="let category of categories" [value]="category.id">
+  <option [ngValue]="null" disabled>Select category</option>
+  <option *ngFor="let category of categories" [ngValue]="category.id">
     {{ category.name }}
   </option>
 </select>

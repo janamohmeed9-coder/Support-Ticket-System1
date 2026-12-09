@@ -69,6 +69,12 @@
   border-color: #d88b4e;
 }
 
+.form-group input[readonly] {
+  background: #f5f2eb;
+  color: #6b655c;
+  cursor: default;
+}
+
 .form-group small,
 .error-message {
   color: #c34d43;

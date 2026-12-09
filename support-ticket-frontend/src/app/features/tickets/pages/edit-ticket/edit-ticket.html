@@ -1,4 +1,3 @@
-
 <div class="edit-page">
 
   <div class="page-header">
@@ -14,12 +13,12 @@
     Loading ticket...
   </div>
 
-  <div *ngIf="errorMessage" class="error-message">
-    {{ errorMessage }}
+  <div *ngIf="loadError" class="error-message">
+    {{ loadError }}
   </div>
 
   <form
-    *ngIf="!loading && !errorMessage"
+    *ngIf="!loading && !loadError"
     [formGroup]="ticketForm"
     (ngSubmit)="onSubmit()"
     class="ticket-form">
@@ -31,8 +30,14 @@
         type="text"
         formControlName="title"
         placeholder="Enter ticket title">
-      <small *ngIf="ticketForm.get('title')?.touched && ticketForm.get('title')?.invalid">
+      <small *ngIf="ticketForm.get('title')?.touched && ticketForm.get('title')?.hasError('required')">
         Title is required.
+      </small>
+      <small *ngIf="ticketForm.get('title')?.touched && ticketForm.get('title')?.hasError('minlength')">
+        Title must be at least 3 characters.
+      </small>
+      <small *ngIf="ticketForm.get('title')?.touched && ticketForm.get('title')?.hasError('maxlength')">
+        Title cannot exceed 100 characters.
       </small>
     </div>
 
@@ -42,22 +47,35 @@
         id="description"
         rows="5"
         formControlName="description"
-        placeholder="Describe the issue">
-      </textarea>
-      <small *ngIf="ticketForm.get('description')?.touched && ticketForm.get('description')?.invalid">
+        placeholder="Describe the issue"
+        maxlength="1000"></textarea>
+      <small *ngIf="ticketForm.get('description')?.touched && ticketForm.get('description')?.hasError('required')">
         Description is required.
+      </small>
+      <small *ngIf="ticketForm.get('description')?.touched && ticketForm.get('description')?.hasError('minlength')">
+        Description must be at least 10 characters.
+      </small>
+      <small *ngIf="ticketForm.get('description')?.touched && ticketForm.get('description')?.hasError('maxlength')">
+        Description cannot exceed 1000 characters.
       </small>
     </div>
 
     <div class="form-group">
-      <label for="email">Requester Email</label>
+      <label for="email">Requester User</label>
       <input
         id="email"
         type="email"
         formControlName="requesterEmail"
-        placeholder="example@email.com">
-      <small *ngIf="ticketForm.get('requesterEmail')?.touched && ticketForm.get('requesterEmail')?.invalid">
-        Enter a valid email address.
+        placeholder="example@email.com"
+        readonly>
+      <small *ngIf="ticketForm.get('requesterEmail')?.touched && ticketForm.get('requesterEmail')?.hasError('required')">
+        Email is required.
+      </small>
+      <small *ngIf="ticketForm.get('requesterEmail')?.touched && (ticketForm.get('requesterEmail')?.hasError('email') || ticketForm.get('requesterEmail')?.hasError('pattern'))">
+        Enter a valid email address with a domain extension.
+      </small>
+      <small *ngIf="ticketForm.get('requesterEmail')?.touched && ticketForm.get('requesterEmail')?.hasError('maxlength')">
+        Email cannot exceed 254 characters.
       </small>
     </div>
 
@@ -65,11 +83,14 @@
 
       <div class="form-group">
         <label for="priority">Priority</label>
-        <select id="priority" formControlName="priority">
-          <option value="LOW">Low</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HIGH">High</option>
+        <select id="priority" formControlName="priorityId">
+          <option *ngFor="let priority of priorities" [ngValue]="priority.id">
+            {{ priority.name }}
+          </option>
         </select>
+        <small *ngIf="ticketForm.get('priorityId')?.touched && ticketForm.get('priorityId')?.hasError('required')">
+          Please select a priority.
+        </small>
       </div>
 
       <div class="form-group">
@@ -79,8 +100,15 @@
             {{ category.name }}
           </option>
         </select>
+        <small *ngIf="ticketForm.get('categoryId')?.touched && ticketForm.get('categoryId')?.hasError('required')">
+          Please select a category.
+        </small>
       </div>
 
+    </div>
+
+    <div *ngIf="submitError" class="error-message">
+      {{ submitError }}
     </div>
 
     <div class="form-actions">

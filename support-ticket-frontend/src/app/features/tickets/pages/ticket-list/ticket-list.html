@@ -39,6 +39,17 @@
       <h2>Recent Tickets</h2>
       <p>All submitted support requests</p>
     </div>
+
+    <div class="priority-filters" role="group" aria-label="Filter by priority">
+      <button
+        type="button"
+        *ngFor="let priority of priorityOptions"
+        class="filter-chip"
+        [class.active]="selectedPriority === priority"
+        (click)="setPriorityFilter(priority)">
+        {{ priority === 'ALL' ? 'All Priorities' : priority }}
+      </button>
+    </div>
   </div>
 
   <div *ngIf="loading" class="message">
@@ -50,13 +61,13 @@
     <button (click)="loadTickets()">Try Again</button>
   </div>
 
-  <div *ngIf="!loading && !errorMessage && tickets.length === 0" class="empty-state">
+  <div *ngIf="!loading && !errorMessage && filteredTickets.length === 0" class="empty-state">
     <div class="empty-icon">▤</div>
-    <h3>No tickets yet</h3>
-    <p>Your submitted tickets will appear here.</p>
+    <h3>{{ tickets.length === 0 ? 'No tickets yet' : 'No matching tickets' }}</h3>
+    <p>{{ tickets.length === 0 ? 'Your submitted tickets will appear here.' : 'No tickets match the selected priority filter.' }}</p>
   </div>
 
-  <div class="table-wrapper" *ngIf="!loading && tickets.length > 0">
+  <div class="table-wrapper" *ngIf="!loading && filteredTickets.length > 0">
     <table>
       <thead>
         <tr>
@@ -70,7 +81,7 @@
       </thead>
 
       <tbody>
-        <tr *ngFor="let ticket of tickets">
+        <tr *ngFor="let ticket of filteredTickets">
 
           <td>
             <div class="ticket-title">
@@ -86,8 +97,8 @@
           <td>{{ ticket.requesterEmail }}</td>
 
           <td>
-            <span class="priority" [ngClass]="ticket.priority.toLowerCase()">
-              {{ ticket.priority }}
+            <span class="priority" [ngClass]="(ticket.priorityName || '').toLowerCase()">
+              {{ ticket.priorityName }}
             </span>
           </td>
 

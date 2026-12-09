@@ -83,6 +83,39 @@ h1 {
 .table-header {
   padding: 23px 25px;
   border-bottom: 1px solid #efede7;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.priority-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-chip {
+  border: 1px solid #e6e1d7;
+  background: #fbfaf7;
+  color: #777064;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-chip:hover {
+  border-color: #df793d;
+  color: #c96832;
+}
+
+.filter-chip.active {
+  background: #fff0e5;
+  border-color: #df793d;
+  color: #c96832;
 }
 
 .table-header h2 {
