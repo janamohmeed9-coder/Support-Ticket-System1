@@ -5,9 +5,6 @@ import com.tranning.support_ticket_system.entity.Priority;
 import java.time.LocalDateTime;
 import com.tranning.support_ticket_system.entity.Priority;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
 public class TicketResponse {
 
     private Long id;
@@ -85,14 +82,4 @@ public class TicketResponse {
     public void setCategoryName(String categoryName) {
         this.categoryName = categoryName;
     }
-
-    public List<String> getTags() {
-        return tags;
-    }
-
-    public void setTags(List<String> tags) {
-        this.tags = tags;
-    }
-
-    private List<String> tags;
 }

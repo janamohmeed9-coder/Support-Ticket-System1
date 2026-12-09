@@ -120,34 +120,6 @@ textarea::placeholder {
   gap: 20px;
 }
 
-.tags-selection {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-.tags-selection button {
-  border: 1px solid #e9e5dc;
-  background: #fffefa;
-  color: #77736b;
-  padding: 9px 13px;
-  border-radius: 8px;
-  font-size: 12px;
-  cursor: pointer;
-  transition: 0.2s;
-}
-
-.tags-selection button:hover {
-  border-color: #df793d;
-  color: #d8793e;
-}
-
-.tags-selection button.selected {
-  background: #fff0e5;
-  border-color: #df793d;
-  color: #c96832;
-}
-
 .success-message,
 .error-message {
   padding: 13px;

@@ -64,7 +64,6 @@
           <th>Category</th>
           <th>Requester</th>
           <th>Priority</th>
-          <th>Tags</th>
           <th>Created</th>
           <th>Actions</th>
         </tr>
@@ -90,13 +89,6 @@
             <span class="priority" [ngClass]="ticket.priority.toLowerCase()">
               {{ ticket.priority }}
             </span>
-          </td>
-
-          <td>
-            <div class="tags">
-              <span *ngFor="let tag of ticket.tags">{{ tag }}</span>
-              <span *ngIf="ticket.tags.length === 0">-</span>
-            </div>
           </td>
 
           <td>{{ ticket.createdAt | date:'MMM d, y' }}</td>

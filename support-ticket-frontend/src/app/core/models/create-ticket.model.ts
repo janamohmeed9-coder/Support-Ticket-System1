@@ -4,5 +4,4 @@ export interface CreateTicketRequest {
   requesterEmail: string;
   priority: 'LOW' | 'MEDIUM' | 'HIGH';
   categoryId: number;
-  tagIds: number[];
 }

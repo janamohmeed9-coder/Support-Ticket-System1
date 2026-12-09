@@ -128,23 +128,6 @@
 
     </div>
 
-    <!-- Tags -->
-    <div class="form-group">
-      <label>Tags</label>
-
-      <div class="tags-selection">
-        <button
-          type="button"
-          *ngFor="let tag of tags"
-          [class.selected]="isTagSelected(tag.id)"
-          (click)="toggleTag(tag.id)"
-        >
-          {{ tag.name }}
-          <span *ngIf="isTagSelected(tag.id)">✓</span>
-        </button>
-      </div>
-    </div>
-
     <!-- Messages -->
     <div *ngIf="successMessage" class="success-message">
       {{ successMessage }}

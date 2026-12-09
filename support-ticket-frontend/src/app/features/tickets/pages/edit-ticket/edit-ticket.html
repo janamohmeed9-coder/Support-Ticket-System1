@@ -83,20 +83,6 @@
 
     </div>
 
-    <div class="form-group">
-      <label>Tags</label>
-
-      <div class="tags-list">
-        <label *ngFor="let tag of tags" class="tag-option">
-          <input
-            type="checkbox"
-            [checked]="isTagSelected(tag.id)"
-            (change)="onTagChange(tag.id, $any($event.target).checked)">
-          {{ tag.name }}
-        </label>
-      </div>
-    </div>
-
     <div class="form-actions">
       <a routerLink="/tickets" class="cancel-button">Cancel</a>
 

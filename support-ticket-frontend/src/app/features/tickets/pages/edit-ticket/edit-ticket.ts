@@ -29,14 +29,6 @@ export class EditTicket implements OnInit {
     { id: 3, name: 'SECURITY' }
   ];
 
-  tags = [
-    { id: 1, name: 'Frontend' },
-    { id: 2, name: 'Backend' },
-    { id: 3, name: 'Database' },
-    { id: 4, name: 'UI' },
-    { id: 5, name: 'Performance' }
-  ];
-
  ticketForm!: FormGroup;
   constructor(
     private fb: FormBuilder,
@@ -53,8 +45,7 @@ export class EditTicket implements OnInit {
     description: ['', [Validators.required]],
     requesterEmail: ['', [Validators.required, Validators.email]],
     priority: ['MEDIUM' as 'LOW' | 'MEDIUM' | 'HIGH', Validators.required],
-    categoryId: [1, Validators.required],
-    tagIds: [[] as number[]]
+    categoryId: [1, Validators.required]
   });
 
   this.ticketId = Number(this.route.snapshot.paramMap.get('id'));
@@ -65,17 +56,12 @@ export class EditTicket implements OnInit {
   loadTicket(): void {
     this.ticketService.getTicketById(this.ticketId).subscribe({
       next: (ticket: TicketModel) => {
-        const selectedTagIds = this.tags
-          .filter(tag => ticket.tags.includes(tag.name))
-          .map(tag => tag.id);
-
         this.ticketForm.patchValue({
           title: ticket.title,
           description: ticket.description,
           requesterEmail: ticket.requesterEmail,
           priority: ticket.priority,
-          categoryId: ticket.categoryId,
-          tagIds: selectedTagIds
+          categoryId: ticket.categoryId
         });
 
         this.loading = false;
@@ -88,20 +74,6 @@ export class EditTicket implements OnInit {
         this.cdr.markForCheck();
       }
     });
-  }
-
-  onTagChange(tagId: number, checked: boolean): void {
-    const currentTags = this.ticketForm.value.tagIds || [];
-
-    const updatedTags = checked
-      ? [...currentTags, tagId]
-      : currentTags.filter((id:number) => id !== tagId);
-
-    this.ticketForm.patchValue({ tagIds: updatedTags });
-  }
-
-  isTagSelected(tagId: number): boolean {
-    return (this.ticketForm.value.tagIds || []).includes(tagId);
   }
 
   onSubmit(): void {

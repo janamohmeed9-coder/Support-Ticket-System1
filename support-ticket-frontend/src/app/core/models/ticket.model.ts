@@ -7,5 +7,4 @@ export interface Ticket {
   createdAt: string;
   categoryId: number;
   categoryName: string;
-  tags: string[];
 }

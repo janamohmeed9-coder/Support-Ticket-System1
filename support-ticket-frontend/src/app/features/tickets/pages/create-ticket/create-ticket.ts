@@ -8,7 +8,6 @@ import {
   Validators
 } from '@angular/forms';
 
-import { Tag } from '../../../../core/models/tag.model';
 import { Ticket as TicketService } from '../../../../core/services/ticket';
 import { CreateTicketRequest } from '../../../../core/models/create-ticket.model';
 
@@ -30,10 +29,6 @@ export class CreateTicket implements OnInit {
     { id: 2, name: 'ENHANCEMENT' },
     { id: 3, name: 'SECURITY' }
   ];
-
-  tags: Tag[] = [];
-
-  selectedTags: number[] = [];
 
   ticketForm!: FormGroup;
 
@@ -75,32 +70,6 @@ export class CreateTicket implements OnInit {
       priority: ['', Validators.required],
       categoryId: ['', Validators.required]
     });
-
-    this.loadTags();
-  }
-
-  loadTags(): void {
-    this.ticketService.getAllTags().subscribe({
-      next: (data) => {
-        this.tags = data;
-      },
-      error: (error) => {
-        console.error('Failed to load tags:', error);
-        this.errorMessage = 'Unable to load tags. Please try again.';
-      }
-    });
-  }
-
-  toggleTag(tagId: number): void {
-    if (this.selectedTags.includes(tagId)) {
-      this.selectedTags = this.selectedTags.filter(id => id !== tagId);
-    } else {
-      this.selectedTags = [...this.selectedTags, tagId];
-    }
-  }
-
-  isTagSelected(tagId: number): boolean {
-    return this.selectedTags.includes(tagId);
   }
 
   submitTicket(): void {
@@ -117,8 +86,7 @@ export class CreateTicket implements OnInit {
       description: this.ticketForm.value.description!,
       requesterEmail: this.ticketForm.value.requesterEmail!,
       priority: this.ticketForm.value.priority as 'LOW' | 'MEDIUM' | 'HIGH',
-      categoryId: Number(this.ticketForm.value.categoryId),
-      tagIds: this.selectedTags
+      categoryId: Number(this.ticketForm.value.categoryId)
     };
 
     this.loading = true;
@@ -135,7 +103,6 @@ export class CreateTicket implements OnInit {
           categoryId: ''
         });
 
-        this.selectedTags = [];
         this.loading = false;
       },
 

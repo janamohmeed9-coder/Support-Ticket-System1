@@ -80,23 +80,6 @@
   gap: 18px;
 }
 
-.tags-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
-.tag-option {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-}
-
-.tag-option input {
-  accent-color: #d88b4e;
-}
-
 .form-actions {
   display: flex;
   justify-content: flex-end;

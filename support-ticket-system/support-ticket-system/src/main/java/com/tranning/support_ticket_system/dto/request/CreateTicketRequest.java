@@ -3,8 +3,6 @@ package com.tranning.support_ticket_system.dto.request;
 import jakarta.validation.constraints.*;
 import com.tranning.support_ticket_system.entity.Priority;
 
-import java.util.List;
-
 public class CreateTicketRequest {
     @NotBlank(message = "title is requird")
     @Size(min = 3, max = 100,
@@ -70,14 +68,4 @@ public class CreateTicketRequest {
     @NotNull(message = "Category is required")
     @Positive(message = "Category ID must be positive")
     private Long categoryId;
-
-    public List<Long> getTagIds() {
-        return tagIds;
-    }
-
-    public void setTagIds(List<Long> tagIds) {
-        this.tagIds = tagIds;
-    }
-
-    private List<Long> tagIds;
 }

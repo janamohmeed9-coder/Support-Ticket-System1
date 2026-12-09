@@ -173,19 +173,6 @@ tbody tr:hover {
   color: #4b9565;
 }
 
-.tags {
-  display: flex;
-  gap: 5px;
-}
-
-.tags span {
-  background: #f4eee8;
-  color: #a66b48;
-  padding: 5px 8px;
-  border-radius: 5px;
-  font-size: 10px;
-}
-
 .message,
 .empty-state {
   padding: 55px 20px;

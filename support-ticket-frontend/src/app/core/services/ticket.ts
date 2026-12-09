@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Tag } from '../models/tag.model';
 import { Ticket as TicketModel } from '../models/ticket.model';
 import { CreateTicketRequest } from '../models/create-ticket.model';
 @Injectable({
@@ -34,13 +33,6 @@ updateTicket(id: number, request: CreateTicketRequest): Observable<TicketModel> 
 
 deleteTicket(id: number): Observable<void> {
   return this.http.delete<void>(`${this.apiUrl}/${id}`);
-}
-
-
-private tagsApiUrl = 'http://localhost:8080/api/tags';
-
-getAllTags(): Observable<Tag[]> {
-  return this.http.get<Tag[]>(this.tagsApiUrl);
 }
 
 
