@@ -1,0 +1,118 @@
+
+<div class="page-header">
+  <div>
+    <p class="eyebrow">SUPPORT WORKSPACE</p>
+    <h1>All Tickets</h1>
+    <p class="subtitle">Manage and track all support requests.</p>
+  </div>
+
+  <a routerLink="/tickets/new" class="create-button">
+    + Create Ticket
+  </a>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <span>Total Tickets</span>
+    <strong>{{ tickets.length }}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>High Priority</span>
+    <strong>{{ countByPriority('HIGH') }}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Medium Priority</span>
+    <strong>{{ countByPriority('MEDIUM') }}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Low Priority</span>
+    <strong>{{ countByPriority('LOW') }}</strong>
+  </div>
+</div>
+
+<div class="tickets-container">
+  <div class="table-header">
+    <div>
+      <h2>Recent Tickets</h2>
+      <p>All submitted support requests</p>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="message">
+    Loading tickets...
+  </div>
+
+  <div *ngIf="errorMessage" class="message error">
+    {{ errorMessage }}
+    <button (click)="loadTickets()">Try Again</button>
+  </div>
+
+  <div *ngIf="!loading && !errorMessage && tickets.length === 0" class="empty-state">
+    <div class="empty-icon">▤</div>
+    <h3>No tickets yet</h3>
+    <p>Your submitted tickets will appear here.</p>
+  </div>
+
+  <div class="table-wrapper" *ngIf="!loading && tickets.length > 0">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket</th>
+          <th>Category</th>
+          <th>Requester</th>
+          <th>Priority</th>
+          <th>Tags</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let ticket of tickets">
+
+          <td>
+            <div class="ticket-title">
+              <strong>{{ ticket.title }}</strong>
+              <span>#{{ ticket.id }}</span>
+            </div>
+          </td>
+
+          <td>
+            <span class="category">{{ ticket.categoryName }}</span>
+          </td>
+
+          <td>{{ ticket.requesterEmail }}</td>
+
+          <td>
+            <span class="priority" [ngClass]="ticket.priority.toLowerCase()">
+              {{ ticket.priority }}
+            </span>
+          </td>
+
+          <td>
+            <div class="tags">
+              <span *ngFor="let tag of ticket.tags">{{ tag }}</span>
+              <span *ngIf="ticket.tags.length === 0">-</span>
+            </div>
+          </td>
+
+          <td>{{ ticket.createdAt | date:'MMM d, y' }}</td>
+
+          <td class="actions">
+            <button class="edit-btn" (click)="editTicket(ticket.id)">
+              Edit
+            </button>
+
+            <button class="delete-btn" (click)="deleteTicket(ticket.id)">
+              Delete
+            </button>
+          </td>
+
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

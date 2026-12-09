@@ -1,0 +1,110 @@
+
+<div class="edit-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Edit Ticket</h1>
+      <p>Update the ticket information below.</p>
+    </div>
+
+    <a routerLink="/tickets" class="back-link">Back to Tickets</a>
+  </div>
+
+  <div *ngIf="loading" class="message">
+    Loading ticket...
+  </div>
+
+  <div *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+  </div>
+
+  <form
+    *ngIf="!loading && !errorMessage"
+    [formGroup]="ticketForm"
+    (ngSubmit)="onSubmit()"
+    class="ticket-form">
+
+    <div class="form-group">
+      <label for="title">Title</label>
+      <input
+        id="title"
+        type="text"
+        formControlName="title"
+        placeholder="Enter ticket title">
+      <small *ngIf="ticketForm.get('title')?.touched && ticketForm.get('title')?.invalid">
+        Title is required.
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="description">Description</label>
+      <textarea
+        id="description"
+        rows="5"
+        formControlName="description"
+        placeholder="Describe the issue">
+      </textarea>
+      <small *ngIf="ticketForm.get('description')?.touched && ticketForm.get('description')?.invalid">
+        Description is required.
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="email">Requester Email</label>
+      <input
+        id="email"
+        type="email"
+        formControlName="requesterEmail"
+        placeholder="example@email.com">
+      <small *ngIf="ticketForm.get('requesterEmail')?.touched && ticketForm.get('requesterEmail')?.invalid">
+        Enter a valid email address.
+      </small>
+    </div>
+
+    <div class="form-row">
+
+      <div class="form-group">
+        <label for="priority">Priority</label>
+        <select id="priority" formControlName="priority">
+          <option value="LOW">Low</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="HIGH">High</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="category">Category</label>
+        <select id="category" formControlName="categoryId">
+          <option *ngFor="let category of categories" [ngValue]="category.id">
+            {{ category.name }}
+          </option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="form-group">
+      <label>Tags</label>
+
+      <div class="tags-list">
+        <label *ngFor="let tag of tags" class="tag-option">
+          <input
+            type="checkbox"
+            [checked]="isTagSelected(tag.id)"
+            (change)="onTagChange(tag.id, $any($event.target).checked)">
+          {{ tag.name }}
+        </label>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a routerLink="/tickets" class="cancel-button">Cancel</a>
+
+      <button type="submit" [disabled]="submitting">
+        {{ submitting ? 'Saving...' : 'Save Changes' }}
+      </button>
+    </div>
+
+  </form>
+
+</div>

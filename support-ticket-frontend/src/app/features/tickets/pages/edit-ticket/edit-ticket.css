@@ -1,0 +1,157 @@
+
+.edit-page {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 32px;
+  color: #39352f;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.page-header h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
+.page-header p {
+  margin: 0;
+  color: #888078;
+}
+
+.back-link {
+  color: #c87536;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ticket-form {
+  background: #fffdf9;
+  border: 1px solid #eee7de;
+  border-radius: 14px;
+  padding: 28px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 22px;
+  flex: 1;
+}
+
+.form-group label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #e4ddd4;
+  border-radius: 8px;
+  background: #fff;
+  color: #39352f;
+  font: inherit;
+  outline: none;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  border-color: #d88b4e;
+}
+
+.form-group small,
+.error-message {
+  color: #c34d43;
+  font-size: 12px;
+}
+
+.form-row {
+  display: flex;
+  gap: 18px;
+}
+
+.tags-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.tag-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+
+.tag-option input {
+  accent-color: #d88b4e;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.cancel-button,
+.form-actions button {
+  padding: 11px 20px;
+  border-radius: 8px;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cancel-button {
+  color: #665e55;
+  background: #f2eee8;
+}
+
+.form-actions button {
+  border: none;
+  background: #d88b4e;
+  color: white;
+  font-weight: 600;
+}
+
+.form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.message {
+  padding: 20px;
+  color: #777;
+}
+
+.error-message {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 600px) {
+  .edit-page {
+    padding: 18px;
+  }
+
+  .page-header,
+  .form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ticket-form {
+    padding: 18px;
+  }
+}

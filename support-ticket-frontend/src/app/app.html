@@ -1,0 +1,40 @@
+<div class="app-layout">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">S</div>
+      <span>Supportly</span>
+    </div>
+
+    <div class="nav-section">
+      <p class="nav-label">WORKSPACE</p>
+
+      <a routerLink="/tickets/new" routerLinkActive="active">
+        <span>＋</span>
+        Create Ticket
+      </a>
+
+      <a routerLink="/tickets" routerLinkActive="active">
+        <span>▤</span>
+        All Tickets
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      <span class="status-dot"></span>
+      System Operational
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <span>Workspace / Support</span>
+      <div class="profile">A</div>
+    </header>
+
+    <section class="page-content">
+      <router-outlet></router-outlet>
+    </section>
+  </main>
+
+</div>
