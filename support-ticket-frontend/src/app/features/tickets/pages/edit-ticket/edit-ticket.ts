@@ -1,7 +1,8 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NgxEditorModule, Editor } from 'ngx-editor';
 
 import { Ticket as TicketService } from '../../../../core/services/ticket';
 import { AuthService } from '../../../../core/services/auth';
@@ -12,11 +13,24 @@ import { LookupOption } from '../../../../core/models/lookup-option.model';
 @Component({
   selector: 'app-edit-ticket',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    RouterLink,
+    FormsModule,
+    NgxEditorModule
+  ],
   templateUrl: './edit-ticket.html',
   styleUrl: './edit-ticket.css'
 })
-export class EditTicket implements OnInit {
+export class EditTicket implements OnInit, OnDestroy {
+
+  editor!: Editor;
+  descriptionMode: 'visual' | 'html' = 'visual';
+
+  setDescriptionMode(mode: 'visual' | 'html'): void {
+    this.descriptionMode = mode;
+  }
 
   ticketId!: number;
   requesterUserId: number | null = null;
@@ -49,6 +63,8 @@ export class EditTicket implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.editor = new Editor();
+
     this.ticketForm = this.fb.group({
       title: [
         '',
@@ -199,5 +215,9 @@ export class EditTicket implements OnInit {
       }
     }
     return fallback;
+  }
+
+  ngOnDestroy(): void {
+    this.editor?.destroy();
   }
 }

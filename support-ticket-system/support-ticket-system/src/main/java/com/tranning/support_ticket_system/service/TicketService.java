@@ -32,7 +32,7 @@ public class TicketService {
     private final PriorityRepository priorityRepository;
     private final UserRepository userRepository;
     private final StatusRepository statusRepository;
-
+private final HtmlSanitizerService htmlSanitizerService;
     // CREATE
     @Transactional
     public TicketResponse createTicket(CreateTicketRequest request) {
@@ -52,7 +52,7 @@ public class TicketService {
 
         Ticket ticket = new Ticket();
         ticket.setTitle(request.getTitle());
-        ticket.setDescription(request.getDescription());
+ticket.setDescription(htmlSanitizerService.sanitize(request.getDescription()));
         ticket.setRequesterUser(requesterUser);
         ticket.setPriority(priority);
         ticket.setStatus(defaultStatus);
@@ -95,7 +95,7 @@ public class TicketService {
         User requesterUser = resolveRequesterUser(request);
 
         ticket.setTitle(request.getTitle());
-        ticket.setDescription(request.getDescription());
+ticket.setDescription(htmlSanitizerService.sanitize(request.getDescription()));
         ticket.setRequesterUser(requesterUser);
         ticket.setPriority(priority);
         ticket.setCategory(category);

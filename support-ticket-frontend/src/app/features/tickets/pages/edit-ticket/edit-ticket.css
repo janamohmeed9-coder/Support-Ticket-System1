@@ -144,3 +144,62 @@
     padding: 18px;
   }
 }
+
+
+.description-mode-buttons {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.description-mode-buttons button {
+  padding: 9px 16px;
+  border: 1px solid #e4ddd4;
+  border-radius: 8px;
+  background: #fff;
+  color: #51483f;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.description-mode-buttons button:hover {
+  border-color: #d88b4e;
+  color: #d88b4e;
+}
+
+.description-mode-buttons button.active {
+  background: #d88b4e;
+  border-color: #d88b4e;
+  color: #fff;
+}
+
+.editor-container {
+  border: 1px solid #e4ddd4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.editor-container ngx-editor-menu {
+  display: block;
+  border-bottom: 1px solid #e4ddd4;
+}
+
+.editor-container ngx-editor {
+  display: block;
+  min-height: 150px;
+  padding: 10px;
+}
+
+.editor-container .NgxEditor {
+  min-height: 150px;
+  padding: 10px;
+}
+
+.form-group textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
