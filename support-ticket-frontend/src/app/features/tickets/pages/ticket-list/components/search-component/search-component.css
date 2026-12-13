@@ -1,0 +1,18 @@
+input{
+  background: #fbfaf7;
+  color: #777064;
+  border: 1px solid #e6e1d7;
+  padding: 10px;
+  border-radius: 10px;
+  outline: none;
+  transition: 300ms;
+}
+
+input:focus::placeholder{
+  color: #c96832;
+}
+
+input:focus{
+  border-color: #df793d;
+}
+

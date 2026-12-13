@@ -1,0 +1,17 @@
+<div class="select-wrapper">
+  <select
+    class="custom-select"
+    [value]="value() || defaultValue()"
+    (change)="onSelectChange($event)"
+  >
+    @for (item of options(); track item.returnValue) {
+      <option
+        [value]="item.returnValue"
+        [selected]="(value() || defaultValue()) === item.returnValue"
+      >
+        {{ item.displayValue }}
+      </option>
+    }
+  </select>
+</div>
+

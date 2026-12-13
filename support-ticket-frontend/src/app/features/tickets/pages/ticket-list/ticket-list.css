@@ -77,7 +77,6 @@ h1 {
   background: #fffefa;
   border: 1px solid #ece9e1;
   border-radius: 15px;
-  overflow: hidden;
 }
 
 .table-header {
@@ -94,17 +93,20 @@ h1 {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
 }
 
-.filter-chip {
+.filter-chip{
   border: 1px solid #e6e1d7;
   background: #fbfaf7;
   color: #777064;
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 11px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  transition: 300ms;
 }
 
 .filter-chip:hover {
@@ -263,6 +265,10 @@ tbody tr:hover {
 .delete-btn {
   background: #f8e2df;
   color: #b94338;
+}
+
+.filter-container{
+  position: relative;
 }
 
 

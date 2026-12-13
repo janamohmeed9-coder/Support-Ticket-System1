@@ -22,7 +22,10 @@ public class TicketController {
 
     // GET ALL TICKETS
     @GetMapping
-    public List<TicketResponse> getAllTickets() {
+    public List<TicketResponse> getAllTickets(@RequestParam(required = false) String title) {
+        if (title != null){
+            return ticketService.findTicketsContaining(title);
+        }
         return ticketService.getAllTickets();
     }
 
@@ -57,5 +60,7 @@ public class TicketController {
     public TicketResponse getTicketById(@PathVariable Long id) {
         return ticketService.getTicketById(id);
     }
+
+
 
 }

@@ -1,6 +1,6 @@
 package com.tranning.support_ticket_system.service;
 
-import com.tranning.support_ticket_system.dto.request.CreateTicketRequest;
+import com.tranning.support_ticket_system.dto.request.*;
 import com.tranning.support_ticket_system.dto.response.TicketResponse;
 import com.tranning.support_ticket_system.entity.TaskCategory;
 import com.tranning.support_ticket_system.entity.TaskPriority;
@@ -13,8 +13,8 @@ import com.tranning.support_ticket_system.repository.PriorityRepository;
 import com.tranning.support_ticket_system.repository.StatusRepository;
 import com.tranning.support_ticket_system.repository.TicketRepository;
 import com.tranning.support_ticket_system.repository.UserRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -129,6 +129,41 @@ public class TicketService {
         return mapToResponse(ticket);
     }
 
+    public List<TicketResponse> findTicketsContaining(String text) {
+        List<Ticket> tickets = ticketRepository.findAllByTitleContainingIgnoreCase(text.toLowerCase());
+        return tickets.stream().map(ticket -> {
+            return this.mapToResponse(ticket);
+        }).toList();
+    }
+
+//    public Specification<Ticket> findTicketsByCustomFilter(List<FilterRequest> req, Specification<Ticket> spec) {
+//        return (root, query, cb) -> {
+//            for (FilterRequest filter : req) {
+//                FilterItemRequest filterItem = filter.getFirstFilter();
+//                switch (filterItem.getOperation()) {
+//                    case EQUAL -> {
+//                        cb.equal(root.get(filterItem.getField()), filterItem.getValue());
+//                    }
+//                    case NOT_EQUAL -> {
+//                        cb.notEqual(root.get(filterItem.getField()), filterItem.getValue());
+//                    }
+//                    case IN -> {
+//                        assert true :"in Is not implemented";
+//                    }
+//                    case IS_NULL -> {
+//                        cb.isNull(root.get(filterItem.getField()));
+//                    }
+//                    case IS_NOT_NULL -> {
+//                        cb.isNotNull(root.get(filterItem.getField()));
+//                    }
+//                    case GREATER_THAN -> {
+//                        cb.greaterThan(root.get(filterItem.getField()).as(LocalDateTime.class), filterItem.getValue());
+//                    }
+//                }
+//            }
+//        }
+//    }
+
     private User resolveRequesterUser(CreateTicketRequest request) {
         if (request.getRequesterUserId() != null) {
             return userRepository.findById(request.getRequesterUserId())
@@ -147,6 +182,7 @@ public class TicketService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Default status not found"));
     }
+
 
     private TicketResponse mapToResponse(Ticket ticket) {
 

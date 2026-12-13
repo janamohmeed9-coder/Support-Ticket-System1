@@ -1,0 +1,103 @@
+@if (isOpen()) {
+  <div class="floating-container">
+    <div class="filters-container">
+      <div class="filter-container">
+        <p-treetable
+          [value]="treeNodes()"
+          [scrollable]="true"
+          [rowTrackBy]="trackByFilterId"
+          [tableStyle]="{ 'min-width': '42rem', width: 'max-content' }"
+          (onNodeExpand)="onNodeExpand($event)"
+          (onNodeCollapse)="onNodeCollapse($event)"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Field</th>
+              <th>Operation</th>
+              <th>Value</th>
+              <th>Relation</th>
+              <th>Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-rowNode let-rowData="rowData">
+            <tr [ttRow]="rowNode">
+              <td>
+                <div class="cell-with-toggler">
+                  <p-treetable-toggler [rowNode]="rowNode"/>
+                  <app-select-list
+                    [options]="columnOptions()"
+                    [value]="rowData.firstFilter.field"
+                    ariaLabel="Filter field"
+                    (valueChange)="updateField(rowData.id, $event)"
+                  />
+                </div>
+              </td>
+              <td>
+                <app-select-list
+                  [options]="operationOptions"
+                  [value]="rowData.firstFilter.operation"
+                  ariaLabel="Filter operation"
+                  (valueChange)="updateOperation(rowData.id, $any($event))"
+                />
+              </td>
+              <td>
+                @if (isNullaryOperation(rowData.firstFilter.operation)) {
+                  <span class="nullary-placeholder">—</span>
+                } @else {
+                  <input
+                    type="text"
+                    class="filter-value-input"
+                    placeholder="Value..."
+                    [ngModel]="rowData.firstFilter.value ?? ''"
+                    (ngModelChange)="updateValue(rowData.id, $event)"
+                  />
+                }
+              </td>
+              <td>
+                @if (rowData.relation !== FilterRelation.NULL) {
+                  <div class="relation-cell">
+                    <app-select-list
+                      [options]="relationOptions"
+                      [value]="rowData.relation"
+                      ariaLabel="Logical relation"
+                      (valueChange)="updateRelation(rowData.id, $any($event))"
+                    />
+                    <app-secondary-button (click)="addRelation(rowData.id)">
+                      + Child
+                    </app-secondary-button>
+                  </div>
+                } @else {
+                  <app-secondary-button (click)="addRelation(rowData.id, FilterRelation.AND)">
+                    Add Relation
+                  </app-secondary-button>
+                }
+              </td>
+              <td>
+                <div class="actions-cell">
+                  @if (rowData.relation !== FilterRelation.NULL) {
+                    <app-delete-button (click)="deleteRelation(rowData.id)">
+                      Clear relation
+                    </app-delete-button>
+                  }
+                  <app-delete-button (click)="deleteFilter(rowData.id)">Delete</app-delete-button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="5" class="empty-filters">No filters added yet.</td>
+            </tr>
+          </ng-template>
+        </p-treetable>
+      </div>
+    </div>
+    <div class="line"></div>
+    <div class="btn-container">
+      <app-secondary-button (click)="handleAddFilter()">Add filter</app-secondary-button>
+      <button type="button" class="apply-button" (click)="handleApplyFilters()">
+        Apply filters
+      </button>
+    </div>
+  </div>
+}

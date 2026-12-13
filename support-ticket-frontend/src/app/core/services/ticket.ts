@@ -42,4 +42,8 @@ export class Ticket {
   getPriorities(): Observable<LookupOption[]> {
     return this.http.get<LookupOption[]>(`${this.baseApiUrl}/priorities`);
   }
+
+  getTicketContaining(text: string): Observable<TicketModel[]>{
+    return this.http.get<TicketModel[]>(`${this.baseApiUrl}/tickets?title=${text}`);
+  }
 }

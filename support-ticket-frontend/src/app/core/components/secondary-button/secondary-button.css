@@ -1,0 +1,23 @@
+.add-button {
+  border: 1px solid #e6e1d7;
+  background: #fbfaf7;
+  color: #777064;
+  border-radius: 10px;
+  padding: 10px 12px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 300ms;
+}
+
+.add-button:hover {
+  border-color: #df793d;
+  color: #c96832;
+}
+
+.add-button.active {
+  background: #fff0e5;
+  border-color: #df793d;
+  color: #c96832;
+}

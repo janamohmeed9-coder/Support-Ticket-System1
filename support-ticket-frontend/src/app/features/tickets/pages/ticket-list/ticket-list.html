@@ -1,4 +1,3 @@
-
 <div class="page-header">
   <div>
     <p class="eyebrow">SUPPORT WORKSPACE</p>
@@ -41,14 +40,26 @@
     </div>
 
     <div class="priority-filters" role="group" aria-label="Filter by priority">
-      <button
-        type="button"
-        *ngFor="let priority of priorityOptions"
-        class="filter-chip"
-        [class.active]="selectedPriority === priority"
-        (click)="setPriorityFilter(priority)">
-        {{ priority === 'ALL' ? 'All Priorities' : priority }}
-      </button>
+      <div class="filter-container">
+        <div class="flex gap-2">
+          <app-secondary-button (click)="handleGetMyTickets()">Get My tickets</app-secondary-button>
+          <app-secondary-button (click)="handleOpenFilterPanel()">Filter</app-secondary-button>
+        </div>
+        <app-filter-component
+          [(isOpen)]="isFilterOpen"
+          [columnNames]="['title', 'description', 'requesterEmail', 'category', 'priorityName', 'createdAt', 'categoryName', 'statusName']"
+          (applyFilters)="handleApplyFilters($event)"
+        ></app-filter-component>
+      </div>
+      <app-search-component (searchChange)="handleSearch($event)"></app-search-component>
+      <!--      <button-->
+      <!--        type="button"-->
+      <!--        *ngFor="let priority of priorityOptions"-->
+      <!--        class="filter-chip"-->
+      <!--        [class.active]="selectedPriority === priority"-->
+      <!--        (click)="setPriorityFilter(priority)">-->
+      <!--        {{ priority === 'ALL' ? 'All Priorities' : priority }}-->
+      <!--      </button>-->
     </div>
   </div>
 
@@ -61,60 +72,60 @@
     <button (click)="loadTickets()">Try Again</button>
   </div>
 
-  <div *ngIf="!loading && !errorMessage && filteredTickets.length === 0" class="empty-state">
+  <div *ngIf="!loading && !errorMessage && tickets.length === 0" class="empty-state">
     <div class="empty-icon">▤</div>
     <h3>{{ tickets.length === 0 ? 'No tickets yet' : 'No matching tickets' }}</h3>
     <p>{{ tickets.length === 0 ? 'Your submitted tickets will appear here.' : 'No tickets match the selected priority filter.' }}</p>
   </div>
 
-  <div class="table-wrapper" *ngIf="!loading && filteredTickets.length > 0">
+  <div class="table-wrapper" *ngIf="!loading && tickets.length > 0">
     <table>
       <thead>
-        <tr>
-          <th>Ticket</th>
-          <th>Category</th>
-          <th>Requester</th>
-          <th>Priority</th>
-          <th>Created</th>
-          <th>Actions</th>
-        </tr>
+      <tr>
+        <th>Ticket</th>
+        <th>Category</th>
+        <th>Requester</th>
+        <th>Priority</th>
+        <th>Created</th>
+        <th>Actions</th>
+      </tr>
       </thead>
 
       <tbody>
-        <tr *ngFor="let ticket of filteredTickets">
+      <tr *ngFor="let ticket of tickets">
 
-          <td>
-            <div class="ticket-title">
-              <strong>{{ ticket.title }}</strong>
-              <span>#{{ ticket.id }}</span>
-            </div>
-          </td>
+        <td>
+          <div class="ticket-title">
+            <strong>{{ ticket.title }}</strong>
+            <span>#{{ ticket.id }}</span>
+          </div>
+        </td>
 
-          <td>
-            <span class="category">{{ ticket.categoryName }}</span>
-          </td>
+        <td>
+          <span class="category">{{ ticket.categoryName }}</span>
+        </td>
 
-          <td>{{ ticket.requesterEmail }}</td>
+        <td>{{ ticket.requesterEmail }}</td>
 
-          <td>
+        <td>
             <span class="priority" [ngClass]="(ticket.priorityName || '').toLowerCase()">
               {{ ticket.priorityName }}
             </span>
-          </td>
+        </td>
 
-          <td>{{ ticket.createdAt | date:'MMM d, y' }}</td>
+        <td>{{ ticket.createdAt | date:'MMM d, y' }}</td>
 
-          <td class="actions">
-            <button class="edit-btn" (click)="editTicket(ticket.id)">
-              Edit
-            </button>
+        <td class="actions">
+          <button class="edit-btn" (click)="editTicket(ticket.id)">
+            Edit
+          </button>
 
-            <button class="delete-btn" (click)="deleteTicket(ticket.id)">
-              Delete
-            </button>
-          </td>
+          <button class="delete-btn" (click)="deleteTicket(ticket.id)">
+            Delete
+          </button>
+        </td>
 
-        </tr>
+      </tr>
       </tbody>
     </table>
   </div>

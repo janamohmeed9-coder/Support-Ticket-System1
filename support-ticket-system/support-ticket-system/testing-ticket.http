@@ -1,0 +1,8 @@
+###
+GET http://localhost:8080/api/tickets?title=abd
+###
+
+
+###
+GET http://localhost:8080/api/tickets
+###
