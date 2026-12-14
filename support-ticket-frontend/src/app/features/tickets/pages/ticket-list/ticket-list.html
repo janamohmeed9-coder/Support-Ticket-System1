@@ -1,0 +1,159 @@
+<p-toast position="top-right" />
+<div class="page-header">
+  <div>
+    <p class="eyebrow">SUPPORT WORKSPACE</p>
+    <h1>All Tickets</h1>
+    <p class="subtitle">Manage and track all support requests.</p>
+  </div>
+
+  <a routerLink="/tickets/new" class="create-button">
+    + Create Ticket
+  </a>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <span>Total Tickets</span>
+    <strong>{{ tickets.length }}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>High Priority</span>
+    <strong>{{ countByPriority('HIGH') }}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Medium Priority</span>
+    <strong>{{ countByPriority('MEDIUM') }}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Low Priority</span>
+    <strong>{{ countByPriority('LOW') }}</strong>
+  </div>
+</div>
+
+<div class="tickets-container">
+  <div class="table-header">
+    <div>
+      <h2>Recent Tickets</h2>
+      <p>All submitted support requests</p>
+    </div>
+
+    <div class="priority-filters" role="group" aria-label="Filter by priority">
+      <button
+        type="button"
+        *ngFor="let priority of priorityOptions"
+        class="filter-chip"
+        [class.active]="selectedPriority === priority"
+        (click)="setPriorityFilter(priority)">
+        {{ priority === 'ALL' ? 'All Priorities' : priority }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="message">
+    Loading tickets...
+  </div>
+
+  <div *ngIf="errorMessage" class="message error">
+    {{ errorMessage }}
+    <button (click)="loadTickets()">Try Again</button>
+  </div>
+
+  <div *ngIf="!loading && !errorMessage && filteredTickets.length === 0" class="empty-state">
+    <div class="empty-icon">▤</div>
+    <h3>{{ tickets.length === 0 ? 'No tickets yet' : 'No matching tickets' }}</h3>
+    <p>{{ tickets.length === 0 ? 'Your submitted tickets will appear here.' : 'No tickets match the selected priority filter.' }}</p>
+  </div>
+
+  <div class="table-wrapper" *ngIf="!loading && filteredTickets.length > 0">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket</th>
+          <th>Category</th>
+          <th>Requester</th>
+          <th>Priority</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+      <tr *ngFor="let ticket of filteredTickets" class="clickable-row" (click)="openTicket(ticket.id)">
+          <td>
+            <div class="ticket-title">
+              <strong>{{ ticket.title }}</strong>
+            </div>
+          </td>
+
+          <td>
+            <span class="category">{{ ticket.categoryName }}</span>
+          </td>
+
+          <td>{{ ticket.requesterEmail }}</td>
+
+          <td>
+            <span class="priority" [ngClass]="(ticket.priorityName || '').toLowerCase()">
+              {{ ticket.priorityName }}
+            </span>
+          </td>
+
+          <td>{{ ticket.createdAt | date:'MMM d, y' }}</td>
+
+        <td class="actions">
+          <button class="dep-btn" (click)="$event.stopPropagation(); openDependencies(ticket)">
+            Dependencies
+          </button>
+
+          <button class="edit-btn" (click)="$event.stopPropagation(); editTicket(ticket.id)">
+            Edit
+          </button>
+
+          <button class="delete-btn" (click)="$event.stopPropagation(); deleteTicket(ticket.id)">
+            Delete
+          </button>
+        </td>
+
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<p-dialog
+  [header]="'Dependencies for ' + (dependencyTicket?.title ?? '')"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  styleClass="dep-dialog"
+  [style]="{ width: '34rem' }">
+
+  <p class="dep-hint">
+    Select the tickets that <strong>{{ dependencyTicket?.title }}</strong> depends on it.
+  </p>
+
+  <div *ngIf="dialogLoading" class="dep-message">Loading...</div>
+  <div *ngIf="dialogError" class="dep-message error">{{ dialogError }}</div>
+
+  <div *ngIf="!dialogLoading" class="dep-list">
+    <div *ngIf="dependencyOptions.length === 0" class="dep-message">
+      No other tickets available.
+    </div>
+
+    <label class="dep-item" *ngFor="let t of dependencyOptions" [for]="'dep-' + t.id">
+      <p-checkbox
+        [inputId]="'dep-' + t.id"
+        name="dependencies"
+        [value]="t.id"
+        [(ngModel)]="selectedIds">
+      </p-checkbox>
+      <span class="dep-title">{{ t.title }}</span>
+    </label>
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" (onClick)="dialogVisible = false" />
+    <p-button label="Save" [loading]="saving" [disabled]="dialogLoading" (onClick)="saveDependencies()" />
+  </ng-template>
+</p-dialog>

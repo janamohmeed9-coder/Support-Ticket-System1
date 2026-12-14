@@ -1,0 +1,80 @@
+<div class="detail-page">
+  <div class="detail-topbar">
+    <p-button
+      label="Back to Tickets"
+      icon="pi pi-arrow-left"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="goBack()"
+    />
+
+    @if (ticket) {
+      <a [routerLink]="['/tickets', ticket.id, 'edit']" class="edit-link-btn">
+        <p-button label="Edit Ticket" icon="pi pi-pencil"/>
+      </a>
+    }
+  </div>
+
+  @if (loading) {
+    <div class="state-card">
+      <p-progress-spinner ariaLabel="Loading ticket details"/>
+      <p class="state-text">Loading ticket details...</p>
+    </div>
+  } @else if (errorMessage) {
+    <div class="state-card">
+      <p-message severity="error" [text]="errorMessage"/>
+    </div>
+  } @else if (ticket) {
+    <div class="detail-card">
+      <div class="detail-header">
+        <div>
+          <p class="eyebrow">TICKET DETAILS</p>
+          <div class="title-row">
+            <h1>{{ ticket.title }}</h1>
+          </div>
+        </div>
+
+        <p-tag
+          [value]="ticket.priorityName"
+          [severity]="getPrioritySeverity(ticket.priorityName)"
+        />
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Category</span>
+          <span class="category-badge">{{ ticket.categoryName || 'General' }}</span>
+        </div>
+
+        <div class="meta-item">
+          <span class="meta-label">Requester</span>
+          <span class="meta-value">{{ ticket.requesterEmail || '—' }}</span>
+        </div>
+
+        <div class="meta-item">
+          <span class="meta-label">Created At</span>
+          <span class="meta-value">
+            {{ ticket.createdAt ? (ticket.createdAt | date: 'MMM d, y') : '—' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="description-section">
+        <h2>Description</h2>
+        <div class="description-box">
+          {{ ticket.description || 'No description provided for this ticket.' }}
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="below-section">
+    <div class="trees-grid">
+      @for (rootNode of data; track rootNode.label) {
+        <div class="tree-item-card">
+          <p-organization-chart [value]="[rootNode]" />
+        </div>
+      }
+    </div>
+  </div>
+</div>

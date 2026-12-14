@@ -1,0 +1,209 @@
+:host {
+  display: block;
+}
+
+.detail-page {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 24px 28px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.detail-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.edit-link-btn {
+  text-decoration: none;
+}
+
+.detail-card,
+.state-card {
+  background: #ffffff;
+  border: 1px solid #e6e3dc;
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.state-text {
+  margin: 0;
+  color: #8c867c;
+  font-size: 13px;
+}
+
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #efede7;
+}
+
+.eyebrow {
+  color: #d8793e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin: 0 0 8px;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+h1 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 700;
+  color: #292722;
+}
+
+.ticket-id {
+  background: #ffffff;
+  border: 1px solid #e6e3dc;
+  color: #77736b;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid #efede7;
+}
+
+.meta-item {
+  background: #ffffff;
+  border: 1px solid #ece9e1;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.meta-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #918c83;
+}
+
+.meta-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: #39352f;
+  word-break: break-word;
+}
+
+.category-badge {
+  background: #f3f0e9;
+  color: #777064;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.description-section {
+  padding-top: 20px;
+}
+
+.description-section h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #39352f;
+}
+
+.description-box {
+  background: #ffffff;
+  border: 1px solid #ece9e1;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #575249;
+  white-space: pre-line;
+}
+
+.below-section {
+  margin-top: 24px;
+}
+
+:host ::ng-deep .p-button {
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:host ::ng-deep .p-button:not(.p-button-outlined):not(.p-button-secondary) {
+  background: #df793d;
+  border-color: #df793d;
+  color: #ffffff;
+}
+
+:host ::ng-deep .p-button:not(.p-button-outlined):not(.p-button-secondary):hover {
+  background: #c96832;
+  border-color: #c96832;
+}
+
+:host ::ng-deep .p-button.p-button-outlined.p-button-secondary {
+  background: #ffffff;
+  border-color: #e6e1d7;
+  color: #575249;
+}
+
+:host ::ng-deep .p-button.p-button-outlined.p-button-secondary:hover {
+  border-color: #df793d;
+  color: #c96832;
+  background: #fff8f2;
+}
+
+:host ::ng-deep .p-tag {
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 12px;
+}
+
+@media (max-width: 768px) {
+  .detail-page {
+    padding: 16px;
+  }
+
+  .meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-header {
+    flex-direction: column;
+  }
+
+  .detail-card {
+    padding: 18px;
+  }
+}
