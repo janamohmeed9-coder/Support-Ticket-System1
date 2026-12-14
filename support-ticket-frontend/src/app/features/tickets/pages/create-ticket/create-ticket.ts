@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -11,16 +11,28 @@ import { Ticket as TicketService } from '../../../../core/services/ticket';
 import { AuthService } from '../../../../core/services/auth';
 import { CreateTicketRequest } from '../../../../core/models/create-ticket.model';
 import { LookupOption } from '../../../../core/models/lookup-option.model';
+import { NgxEditorModule, Editor } from 'ngx-editor';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-create-ticket',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+imports: [
+  CommonModule,
+  ReactiveFormsModule,
+  FormsModule,
+  NgxEditorModule
+],
   templateUrl: './create-ticket.html',
   styleUrl: './create-ticket.css',
 })
-export class CreateTicket implements OnInit {
+export class CreateTicket implements OnInit, OnDestroy {
+  editor!: Editor;
+  descriptionMode: 'visual' | 'html' = 'visual';
 
+  setDescriptionMode(mode: 'visual' | 'html'): void {
+    this.descriptionMode = mode;
+  }
   loading = false;
   successMessage = '';
   errorMessage = '';
@@ -48,7 +60,7 @@ export class CreateTicket implements OnInit {
 
   ngOnInit(): void {
     const userEmail = this.authService.currentUser?.email ?? '';
-
+this.editor = new Editor();
     this.ticketForm = this.fb.group({
       title: [
         '',
@@ -178,4 +190,7 @@ export class CreateTicket implements OnInit {
     }
     return fallback;
   }
+  ngOnDestroy(): void {
+  this.editor?.destroy();
+}
 }

@@ -82,14 +82,17 @@
 
       <tbody>
         <tr *ngFor="let ticket of filteredTickets">
+<td class="ticket-info">
+  <div class="ticket-title">
+    <strong>{{ ticket.title }}</strong>
+    <span>#{{ ticket.id }}</span>
+  </div>
 
-          <td>
-            <div class="ticket-title">
-              <strong>{{ ticket.title }}</strong>
-              <span>#{{ ticket.id }}</span>
-            </div>
-          </td>
-
+  <div
+    class="ticket-description"
+    [innerHTML]="ticket.description">
+  </div>
+</td>
           <td>
             <span class="category">{{ ticket.categoryName }}</span>
           </td>

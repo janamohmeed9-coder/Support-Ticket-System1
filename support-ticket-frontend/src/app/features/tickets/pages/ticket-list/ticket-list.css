@@ -292,3 +292,33 @@ tbody tr:hover {
     font-size: 23px;
   }
 }
+
+.ticket-description {
+  margin-top: 8px;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 300px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ticket-description p {
+  margin: 0 0 5px;
+}
+
+.ticket-description ul,
+.ticket-description ol {
+  padding-left: 20px;
+  margin: 5px 0;
+}
+
+.ticket-description strong {
+  color: #39352f;
+}
+
+.ticket-info {
+  min-width: 220px;
+  max-width: 320px;
+  vertical-align: top;
+}
