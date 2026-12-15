@@ -21,3 +21,10 @@
   border-color: #df793d;
   color: #c96832;
 }
+
+.add-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-color: #e6e1d7;
+  color: #99948b;
+}

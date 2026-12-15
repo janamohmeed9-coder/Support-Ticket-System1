@@ -33,8 +33,8 @@ public class TicketController {
     }
 
 
-    @GetMapping("filter")
-    public List<Ticket> getAllTickets(@RequestBody List<FilterRequest> req) {
+    @PostMapping("filter")
+    public List<TicketResponse> getAllTickets(@RequestBody @Valid List<FilterRequest> req) {
         return ticketService.findByFilter(req);
     }
 
@@ -69,7 +69,6 @@ public class TicketController {
     public TicketResponse getTicketById(@PathVariable Long id) {
         return ticketService.getTicketById(id);
     }
-
 
 
 }

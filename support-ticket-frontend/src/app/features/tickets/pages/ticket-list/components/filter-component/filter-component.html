@@ -1,5 +1,33 @@
 @if (isOpen()) {
   <div class="floating-container">
+    <div class="panel-header">
+      <div class="panel-title-group">
+        <span class="panel-title">Filters</span>
+        @if (activeViewId()) {
+          <span class="panel-badge">Editing {{ activeViewLabel() }}</span>
+        }
+      </div>
+      <div class="panel-header-actions">
+        @if (filters().length > 0) {
+          <button
+            type="button"
+            class="text-action"
+            [disabled]="viewBusy()"
+            (click)="handleClearFilters()"
+          >
+            Clear all
+          </button>
+        }
+        <button
+          type="button"
+          class="close-btn"
+          aria-label="Close filter panel"
+          (click)="closePanel()"
+        >
+          ×
+        </button>
+      </div>
+    </div>
     <div class="filters-container">
       <div class="filter-container">
         <p-treetable
@@ -92,12 +120,64 @@
         </p-treetable>
       </div>
     </div>
+    @if (viewErrorMessage()) {
+      <div class="view-feedback error" role="alert">{{ viewErrorMessage() }}</div>
+    } @else if (viewStatusMessage()) {
+      <div class="view-feedback success" role="status">{{ viewStatusMessage() }}</div>
+    }
     <div class="line"></div>
     <div class="btn-container">
-      <app-secondary-button (click)="handleAddFilter()">Add filter</app-secondary-button>
-      <button type="button" class="apply-button" (click)="handleApplyFilters()">
+      <app-secondary-button [disabled]="viewBusy()" (click)="handleAddFilter()">Add filter</app-secondary-button>
+      <button
+        type="button"
+        class="apply-button"
+        [disabled]="viewBusy()"
+        (click)="handleApplyFilters()"
+      >
         Apply filters
       </button>
+    </div>
+    <div class="view-name-row">
+      <label class="view-name-label" for="saved-view-name-input">View name</label>
+      <input
+        id="saved-view-name-input"
+        type="text"
+        class="view-name-input"
+        maxlength="100"
+        placeholder="Enter view name (e.g. High priority bugs)"
+        [disabled]="viewBusy()"
+        [ngModel]="viewName()"
+        (ngModelChange)="viewName.set($event)"
+      />
+    </div>
+    <div class="view-actions">
+      @if (activeViewId()) {
+        <app-secondary-button
+          [disabled]="viewBusy() || filters().length === 0"
+          (click)="handleUpdateView()"
+        >
+          Update view
+        </app-secondary-button>
+        <app-secondary-button
+          [disabled]="viewBusy() || filters().length === 0"
+          (click)="handleSaveView()"
+        >
+          Save as new
+        </app-secondary-button>
+        <app-delete-button
+          [disabled]="viewBusy()"
+          (click)="handleDeleteView()"
+        >
+          Delete view
+        </app-delete-button>
+      } @else {
+        <app-secondary-button
+          [disabled]="viewBusy() || filters().length === 0"
+          (click)="handleSaveView()"
+        >
+          Save view
+        </app-secondary-button>
+      }
     </div>
   </div>
 }

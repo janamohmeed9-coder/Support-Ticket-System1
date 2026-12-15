@@ -2,6 +2,7 @@
   <select
     class="custom-select"
     [value]="value() || defaultValue()"
+    [attr.aria-label]="ariaLabel()"
     (change)="onSelectChange($event)"
   >
     @for (item of options(); track item.returnValue) {

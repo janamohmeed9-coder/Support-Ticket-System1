@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-delete-button',
@@ -6,4 +6,6 @@ import { Component } from '@angular/core';
   templateUrl: './delete-button.html',
   styleUrl: './delete-button.css',
 })
-export class DeleteButton {}
+export class DeleteButton {
+  disabled = input<boolean>(false);
+}

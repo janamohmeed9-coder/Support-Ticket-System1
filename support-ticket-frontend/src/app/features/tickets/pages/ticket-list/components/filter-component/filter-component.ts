@@ -8,6 +8,7 @@ import {
   FilterRelation,
   GridFilterModel,
 } from '../../../../../../core/models/filter-model';
+import { SavedViewFormValue } from '../../../../../../core/models/saved-view.model';
 import { SelectList, SelectOption } from './components/select-list/select-list';
 import { SecondaryButton } from '../../../../../../core/components/secondary-button/secondary-button';
 import { DeleteButton } from '../../../../../../core/components/delete-button/delete-button';
@@ -24,8 +25,18 @@ export class FilterComponent {
 
   filters = signal<GridFilterModel[]>([]);
   columnNames = input.required<string[]>();
+  activeViewId = input<string>('');
+  activeViewLabel = input<string>('');
+  viewName = model<string>('');
+  viewBusy = input<boolean>(false);
+  viewStatusMessage = input<string>('');
+  viewErrorMessage = input<string>('');
   filtersChange = output<GridFilterModel[]>();
   applyFilters = output<GridFilterModel[]>();
+  saveView = output<SavedViewFormValue>();
+  updateView = output<SavedViewFormValue>();
+  deleteView = output<void>();
+  clearFilters = output<void>();
   isOpen = model<boolean>(false);
   _authService = inject(AuthService);
 
@@ -65,6 +76,11 @@ export class FilterComponent {
     return this.normalizeFilters(this.filters());
   }
 
+  setFilters(filters: GridFilterModel[]): void {
+    this.collapsedIds.clear();
+    this.filters.set(this.hydrateFilters(filters ?? []));
+  }
+
   protected isNullaryOperation(operation: FilterOperations): boolean {
     return operation === FilterOperations.IS_NULL || operation === FilterOperations.IS_NOT_NULL;
   }
@@ -87,7 +103,17 @@ export class FilterComponent {
     this.commitFilters((current) => [...current, this.createDefaultFilter()]);
   }
 
+  private isMyTicketFilterExists():boolean{
+    for (let filter of this.filters()){
+      return filter.firstFilter.field == "requesterEmail" && filter.firstFilter.value == this._authService.currentUser?.email;
+    }
+    return false;
+  }
+
   addGetMyTicketFilter(){
+    if (this.isMyTicketFilterExists()){
+      return;
+    }
     let filter = this.createDefaultFilter();
     filter.firstFilter.field = "requesterEmail";
     filter.firstFilter.value = this._authService.currentUser!.email;
@@ -168,7 +194,51 @@ export class FilterComponent {
   }
 
   protected handleApplyFilters(): void {
+    if (this.viewBusy()) {
+      return;
+    }
     this.applyFilters.emit(this.getFilterModel());
+  }
+
+  protected handleSaveView(): void {
+    if (this.viewBusy() || this.filters().length === 0) {
+      return;
+    }
+    this.saveView.emit({
+      name: this.viewName().trim(),
+      filters: this.getFilterModel(),
+    });
+  }
+
+  protected handleUpdateView(): void {
+    if (this.viewBusy() || !this.activeViewId() || this.filters().length === 0) {
+      return;
+    }
+    this.updateView.emit({
+      name: this.viewName().trim(),
+      filters: this.getFilterModel(),
+    });
+  }
+
+  protected handleDeleteView(): void {
+    if (this.viewBusy() || !this.activeViewId()) {
+      return;
+    }
+    this.deleteView.emit();
+  }
+
+  protected handleClearFilters(): void {
+    if (this.viewBusy()) {
+      return;
+    }
+    this.setFilters([]);
+    this.viewName.set('');
+    this.filtersChange.emit([]);
+    this.clearFilters.emit();
+  }
+
+  protected closePanel(): void {
+    this.isOpen.set(false);
   }
 
   private commitFilters(updater: (current: GridFilterModel[]) => GridFilterModel[]): void {
@@ -190,18 +260,25 @@ export class FilterComponent {
     };
   }
 
-  private normalizeFilters(nodes: GridFilterModel[]): GridFilterModel[] {
+  private hydrateFilters(nodes: GridFilterModel[]): GridFilterModel[] {
+    return this.normalizeFilters(nodes, true);
+  }
+
+  private normalizeFilters(
+    nodes: GridFilterModel[],
+    generateMissingIds = false,
+  ): GridFilterModel[] {
     return nodes.map((node) => {
-      const normalizedChildren = this.normalizeFilters(node.children);
+      const normalizedChildren = this.normalizeFilters(node.children ?? [], generateMissingIds);
       const relation =
         normalizedChildren.length === 0
           ? FilterRelation.NULL
-          : node.relation === FilterRelation.NULL
+          : !node.relation || node.relation === FilterRelation.NULL
             ? FilterRelation.AND
             : node.relation;
 
       return {
-        id: node.id,
+        id: generateMissingIds ? node.id || this.generateId() : node.id,
         firstFilter: {
           field: node.firstFilter.field,
           operation: node.firstFilter.operation,

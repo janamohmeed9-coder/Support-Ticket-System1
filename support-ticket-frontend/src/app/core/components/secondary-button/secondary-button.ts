@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-secondary-button',
@@ -7,5 +7,5 @@ import { Component } from '@angular/core';
   styleUrl: './secondary-button.css',
 })
 export class SecondaryButton {
-
+  disabled = input<boolean>(false);
 }

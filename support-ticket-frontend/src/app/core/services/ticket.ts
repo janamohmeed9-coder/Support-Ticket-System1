@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { Ticket as TicketModel } from '../models/ticket.model';
 import { CreateTicketRequest } from '../models/create-ticket.model';
 import { LookupOption } from '../models/lookup-option.model';
+import { GridFilterModel } from '../models/filter-model';
 
 @Injectable({
   providedIn: 'root',
@@ -45,5 +46,9 @@ export class Ticket {
 
   getTicketContaining(text: string): Observable<TicketModel[]>{
     return this.http.get<TicketModel[]>(`${this.baseApiUrl}/tickets?title=${text}`);
+  }
+
+  getTicketByFilter(filterRequest: GridFilterModel[]):Observable<TicketModel[]>{
+    return this.http.post<TicketModel[]>(`${this.baseApiUrl}/tickets/filter`, filterRequest);
   }
 }

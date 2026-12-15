@@ -44,24 +44,59 @@
         <div class="flex gap-2">
           <app-secondary-button (click)="handleGetMyTickets()">Get My tickets</app-secondary-button>
           <app-secondary-button (click)="handleOpenFilterPanel()">Filter</app-secondary-button>
+          <app-select-list
+            [options]="savedViewOptions()"
+            [value]="selectedSavedViewId()"
+            ariaLabel="Saved filter views"
+            (valueChange)="handleSavedViewChange($event)"
+          ></app-select-list>
+          @if (selectedSavedViewId()) {
+            <app-secondary-button [disabled]="viewBusy()" (click)="handleEditSelectedView()">
+              Edit View
+            </app-secondary-button>
+            <app-delete-button [disabled]="viewBusy()" (click)="handleDeleteSavedView()">
+              Delete View
+            </app-delete-button>
+          }
         </div>
         <app-filter-component
           [(isOpen)]="isFilterOpen"
+          [(viewName)]="viewNameDraft"
           [columnNames]="['title', 'description', 'requesterEmail', 'category', 'priorityName', 'createdAt', 'categoryName', 'statusName']"
+          [activeViewId]="selectedSavedViewId()"
+          [activeViewLabel]="selectedSavedViewLabel()"
+          [viewBusy]="viewBusy()"
+          [viewStatusMessage]="viewStatusMessage()"
+          [viewErrorMessage]="viewErrorMessage()"
           (applyFilters)="handleApplyFilters($event)"
+          (saveView)="handleCreateSavedView($event)"
+          (updateView)="handleUpdateSavedView($event)"
+          (deleteView)="handleDeleteSavedView()"
+          (clearFilters)="handleClearFilters()"
         ></app-filter-component>
       </div>
       <app-search-component (searchChange)="handleSearch($event)"></app-search-component>
-      <!--      <button-->
-      <!--        type="button"-->
-      <!--        *ngFor="let priority of priorityOptions"-->
-      <!--        class="filter-chip"-->
-      <!--        [class.active]="selectedPriority === priority"-->
-      <!--        (click)="setPriorityFilter(priority)">-->
-      <!--        {{ priority === 'ALL' ? 'All Priorities' : priority }}-->
-      <!--      </button>-->
     </div>
   </div>
+
+  @if (!isFilterOpen() && (viewErrorMessage() || viewStatusMessage())) {
+    <div
+      class="view-banner"
+      [class.error]="viewErrorMessage()"
+      [class.success]="!viewErrorMessage() && viewStatusMessage()"
+      [attr.role]="viewErrorMessage() ? 'alert' : 'status'"
+    >
+      <span>{{ viewErrorMessage() || viewStatusMessage() }}</span>
+      <button
+        type="button"
+        class="view-banner-dismiss"
+        aria-label="Dismiss notification"
+        (click)="clearViewFeedback()"
+      >
+        ×
+      </button>
+    </div>
+  }
 
   <div *ngIf="loading" class="message">
     Loading tickets...

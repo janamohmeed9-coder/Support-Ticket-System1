@@ -5,6 +5,7 @@ import {
   FilterRelation,
   GridFilterModel,
 } from '../../../../../../core/models/filter-model';
+import { SavedViewFormValue } from '../../../../../../core/models/saved-view.model';
 
 describe('FilterComponent', () => {
   let component: FilterComponent;
@@ -18,6 +19,7 @@ describe('FilterComponent', () => {
     fixture = TestBed.createComponent(FilterComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('columnNames', ['title', 'description', 'requesterEmail']);
+    fixture.componentRef.setInput('isOpen', true);
     fixture.detectChanges();
   });
 
@@ -162,5 +164,114 @@ describe('FilterComponent', () => {
     expect(emitted[0].relation).toBe(FilterRelation.AND);
     expect(emitted[0].children.length).toBe(1);
     expect(emitted[0].children[0].relation).toBe(FilterRelation.NULL);
+  });
+
+  it('should hydrate filters with missing ids in setFilters without mutating input', () => {
+    const inputFilters: GridFilterModel[] = [
+      {
+        id: '',
+        firstFilter: {
+          field: 'title',
+          operation: FilterOperations.CONTAINS,
+          value: 'urgent',
+        },
+        relation: FilterRelation.NULL,
+        children: [],
+      },
+    ];
+
+    component.setFilters(inputFilters);
+    fixture.detectChanges();
+
+    expect(inputFilters[0].id).toBe('');
+    expect(component.filters().length).toBe(1);
+    expect(component.filters()[0].id).toBeTruthy();
+    expect(component.filters()[0].firstFilter.value).toBe('urgent');
+    expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('should emit saveView with trimmed name and filters when Save view is clicked', () => {
+    let saved: SavedViewFormValue | undefined;
+    component.saveView.subscribe((payload) => {
+      saved = payload;
+    });
+
+    clickButtonByText('Add filter');
+    const nameInput = fixture.nativeElement.querySelector(
+      '#saved-view-name-input',
+    ) as HTMLInputElement;
+    nameInput.value = '  Urgent Issues  ';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    clickButtonByText('Save view');
+
+    expect(saved).toEqual({
+      name: 'Urgent Issues',
+      filters: component.getFilterModel(),
+    });
+  });
+
+  it('should show editing badge and emit updateView, saveView, and deleteView when activeViewId is set', () => {
+    fixture.componentRef.setInput('activeViewId', '7');
+    fixture.componentRef.setInput('activeViewLabel', 'High Priority');
+    fixture.componentRef.setInput('viewName', 'High Priority');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.panel-badge')?.textContent?.trim()).toBe(
+      'Editing High Priority',
+    );
+
+    let updated: SavedViewFormValue | undefined;
+    let savedAsNew: SavedViewFormValue | undefined;
+    let deleted = false;
+    component.updateView.subscribe((payload) => {
+      updated = payload;
+    });
+    component.saveView.subscribe((payload) => {
+      savedAsNew = payload;
+    });
+    component.deleteView.subscribe(() => {
+      deleted = true;
+    });
+
+    clickButtonByText('Add filter');
+    const nameInput = fixture.nativeElement.querySelector(
+      '#saved-view-name-input',
+    ) as HTMLInputElement;
+    nameInput.value = 'Renamed Priority';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    clickButtonByText('Update view');
+    clickButtonByText('Save as new');
+    clickButtonByText('Delete view');
+
+    expect(updated).toEqual({
+      name: 'Renamed Priority',
+      filters: component.getFilterModel(),
+    });
+    expect(savedAsNew).toEqual({
+      name: 'Renamed Priority',
+      filters: component.getFilterModel(),
+    });
+    expect(deleted).toBe(true);
+  });
+
+  it('should clear filters, viewName, and emit clearFilters on Clear all', () => {
+    let cleared = false;
+    component.clearFilters.subscribe(() => {
+      cleared = true;
+    });
+
+    fixture.componentRef.setInput('viewName', 'My Custom View');
+    clickButtonByText('Add filter');
+    expect(component.filters().length).toBe(1);
+
+    clickButtonByText('Clear all');
+
+    expect(component.filters()).toEqual([]);
+    expect(component.viewName()).toBe('');
+    expect(cleared).toBe(true);
   });
 });

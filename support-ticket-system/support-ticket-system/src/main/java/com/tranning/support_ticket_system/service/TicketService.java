@@ -2,17 +2,9 @@ package com.tranning.support_ticket_system.service;
 
 import com.tranning.support_ticket_system.dto.request.*;
 import com.tranning.support_ticket_system.dto.response.TicketResponse;
-import com.tranning.support_ticket_system.entity.TaskCategory;
-import com.tranning.support_ticket_system.entity.TaskPriority;
-import com.tranning.support_ticket_system.entity.TaskStatus;
-import com.tranning.support_ticket_system.entity.Ticket;
-import com.tranning.support_ticket_system.entity.User;
+import com.tranning.support_ticket_system.entity.*;
 import com.tranning.support_ticket_system.exception.ResourceNotFoundException;
-import com.tranning.support_ticket_system.repository.CategoryRepository;
-import com.tranning.support_ticket_system.repository.PriorityRepository;
-import com.tranning.support_ticket_system.repository.StatusRepository;
-import com.tranning.support_ticket_system.repository.TicketRepository;
-import com.tranning.support_ticket_system.repository.UserRepository;
+import com.tranning.support_ticket_system.repository.*;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -36,6 +28,7 @@ public class TicketService {
     private final PriorityRepository priorityRepository;
     private final UserRepository userRepository;
     private final StatusRepository statusRepository;
+    private final SavedViewsRepository savedViewsRepository;
 
     // CREATE
     @Transactional
@@ -141,44 +134,38 @@ public class TicketService {
         }).toList();
     }
 
-    public List<Ticket> findByFilter(List<FilterRequest> req) {
+    public List<TicketResponse> findByFilter(List<FilterRequest> req) {
         Specification<Ticket> ticketsByCustomFilter = getFilterSpecification(req);
-        System.out.println(ticketsByCustomFilter);
-        return ticketRepository.findAll(ticketsByCustomFilter);
+        return ticketRepository.findAll(ticketsByCustomFilter).stream().map(ticket -> mapToResponse(ticket)).toList();
     }
 
     public Specification<Ticket> getFilterSpecification(List<FilterRequest> req) {
         return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
             for (FilterRequest filter : req) {
-                FilterItemRequest filterItem = filter.getFirstFilter();
-                Predicate rightHandTerm = getOperationBuilder(filterItem, cb, root);
-                if (filter.getChildren() != null && !filter.getChildren().isEmpty()&& filter.getRelation() != FilterRelation.NULL) {
-                    List<Predicate> childrenPredicates = new ArrayList<>();
-                    getChildrenPredicate(childrenPredicates, filter.getChildren(), cb, root);
-                    for (Predicate p: childrenPredicates){
-                        switch (filter.getRelation()){
-                            case AND -> {
-                                return cb.and(rightHandTerm, p);
-                            }
-                            case OR -> {
-                                return cb.or(rightHandTerm, p);
-                            }
-                        }
-                    }
-                }
-                return rightHandTerm;
+                predicates.add(buildPredicate(filter, cb, root));
             }
-            return null;
+
+            return cb.and(predicates.toArray(new Predicate[0]));
         };
     }
 
-    private void getChildrenPredicate(List<Predicate> predicates, List<FilterRequest> filters, CriteriaBuilder cb, Root<Ticket> root){
-        for (FilterRequest filter: filters){
-            predicates.add(getOperationBuilder(filter.getFirstFilter(), cb , root));
-            if (filter.getChildren() != null && !filter.getChildren().isEmpty()){
-                getChildrenPredicate(predicates, filter.getChildren(), cb, root);
-            }
+    private Predicate buildPredicate(FilterRequest filter, CriteriaBuilder cb, Root<Ticket> root) {
+        Predicate result = getOperationBuilder(filter.getFirstFilter(), cb, root);
+
+        if (filter.getChildren() == null || filter.getChildren().isEmpty() || filter.getRelation() == FilterRelation.NULL) {
+            return result;
         }
+
+        for (FilterRequest child : filter.getChildren()) {
+            Predicate childPredicate = buildPredicate(child, cb, root);
+            result = switch (filter.getRelation()) {
+                case AND -> result = cb.and(result, childPredicate);
+                case OR -> result = cb.or(result, childPredicate);
+                default -> result;
+            };
+        }
+        return result;
     }
 
     private Predicate getOperationBuilder(FilterItemRequest filterItem, CriteriaBuilder cb, Root<Ticket> root) {
@@ -238,6 +225,40 @@ public class TicketService {
                         new ResourceNotFoundException("Default status not found"));
     }
 
+    public SavedView createView(FilterViewRequest request) {
+        User user = userRepository.findByEmailIgnoreCase(request.getUserEmail()).orElseThrow(() -> new ResourceNotFoundException("Requester user not found. Please sign up first."));
+        SavedView build = SavedView.builder()
+                .name(request.getName().trim())
+                .config(request.getFilters())
+                .user(user)
+                .build();
+        return savedViewsRepository.save(build);
+    }
+
+    public List<SavedView> getSavedViews(){
+        return savedViewsRepository.findAll();
+    }
+
+    public SavedView editView(FilterViewRequest request, Long viewId) {
+        SavedView old = savedViewsRepository.findById(viewId).orElseThrow(
+                () -> new ResourceNotFoundException("View not found")
+        );
+        SavedView newView = SavedView.builder()
+                .id(old.getId())
+                .name(request.getName() != null ? request.getName().trim() : old.getName())
+                .config(request.getFilters())
+                .user(userRepository.findByEmailIgnoreCase(request.getUserEmail()).orElseThrow(() -> new ResourceNotFoundException("Requester user not found. Please sign up first.")))
+                .build();
+        return savedViewsRepository.save(newView);
+    }
+
+    public void deleteView(Long viewId){
+        SavedView old = savedViewsRepository.findById(viewId).orElseThrow(
+                () -> new ResourceNotFoundException("View not found")
+        );
+        savedViewsRepository.delete(old);
+    }
+
 
     private TicketResponse mapToResponse(Ticket ticket) {
 
@@ -256,5 +277,6 @@ public class TicketService {
                 .statusName(ticket.getStatus().getStatus())
                 .build();
     }
+
 
 }

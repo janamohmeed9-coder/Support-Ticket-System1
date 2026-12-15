@@ -228,4 +228,94 @@ class SupportTicketSystemApplicationTests {
 				.andExpect(jsonPath("$.message").value("Ticket not found"));
 	}
 
+	@Test
+	void savedViewsCrudPersistsAndUpdatesName() throws Exception {
+		mockMvc.perform(post("/api/auth/signup")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "email": "views@example.com",
+								  "password": "password123"
+								}
+								"""))
+				.andExpect(status().isCreated());
+
+		mockMvc.perform(post("/api/filters")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "userEmail": "views@example.com",
+								  "name": "   ",
+								  "filters": [
+								    {
+								      "firstFilter": {
+								        "field": "title",
+								        "operation": "CONTAINS",
+								        "value": "bug"
+								      },
+								      "relation": "NULL",
+								      "children": []
+								    }
+								  ]
+								}
+								"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.name").exists());
+
+		MvcResult created = mockMvc.perform(post("/api/filters")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "userEmail": "views@example.com",
+								  "name": "High Priority Bugs",
+								  "filters": [
+								    {
+								      "firstFilter": {
+								        "field": "title",
+								        "operation": "CONTAINS",
+								        "value": "bug"
+								      },
+								      "relation": "NULL",
+								      "children": []
+								    }
+								  ]
+								}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").isNumber())
+				.andExpect(jsonPath("$.name").value("High Priority Bugs"))
+				.andReturn();
+
+		long viewId = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+		mockMvc.perform(get("/api/filters"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].name", hasItem("High Priority Bugs")));
+
+		mockMvc.perform(put("/api/filters/{id}", viewId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "userEmail": "views@example.com",
+								  "name": "Critical Bugs",
+								  "filters": [
+								    {
+								      "firstFilter": {
+								        "field": "title",
+								        "operation": "CONTAINS",
+								        "value": "critical"
+								      },
+								      "relation": "NULL",
+								      "children": []
+								    }
+								  ]
+								}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.name").value("Critical Bugs"));
+
+		mockMvc.perform(delete("/api/filters/{id}", viewId))
+				.andExpect(status().isOk());
+	}
+
 }
