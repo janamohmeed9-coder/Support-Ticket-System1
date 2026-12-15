@@ -6,6 +6,7 @@ import com.tranning.support_ticket_system.entity.*;
 import com.tranning.support_ticket_system.exception.ResourceNotFoundException;
 import com.tranning.support_ticket_system.repository.*;
 import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +14,12 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -169,40 +175,125 @@ public class TicketService {
     }
 
     private Predicate getOperationBuilder(FilterItemRequest filterItem, CriteriaBuilder cb, Root<Ticket> root) {
-        if (filterItem.getField().equals("requesterEmail")) {
-            User user = userRepository.findByEmailIgnoreCase((String) filterItem.getValue()).orElseThrow(() -> new ResourceNotFoundException("email " + filterItem.getValue() + " is not found"));
-            filterItem.setField("requesterUser");
-            filterItem.setValue(user);
+        String field = filterItem.getField();
+        if ("createdAt".equals(field)) {
+            return buildDatePredicate(filterItem, cb, root);
         }
-//        switch (filterItem.getField()){
-//            case "requesterEmail" -> {
-//                User user = userRepository.findByEmailIgnoreCase((String) filterItem.getValue()).orElseThrow(() -> new ResourceNotFoundException("email " + filterItem.getValue() + " is not found"));
-//                filterItem.setField("requesterUser");
-//                filterItem.setValue(user);
-//            }
-//            case
-//        }
-        return switch (filterItem.getOperation()) {
-            case EQUAL -> cb.equal(root.get(filterItem.getField()), filterItem.getValue());
 
-            case NOT_EQUAL -> cb.notEqual(root.get(filterItem.getField()), filterItem.getValue());
-
-            case IS_NULL -> cb.isNull(root.get(filterItem.getField()));
-
-            case IS_NOT_NULL -> cb.isNotNull(root.get(filterItem.getField()));
-
-            case GREATER_THAN ->
-                    cb.greaterThan(root.get(filterItem.getField()).as(LocalDateTime.class), (LocalDateTime) filterItem.getValue());
-
-            case SMALLER_THAN ->
-                    cb.lessThan(root.get(filterItem.getField()).as(LocalDateTime.class), (LocalDateTime) filterItem.getValue());
-
-            case CONTAINS -> cb.like(root.get(filterItem.getField()), "%" + filterItem.getValue() + "%");
-
-            case IN -> throw new UnsupportedOperationException();
-
-            default -> throw new UnsupportedOperationException();
+        return switch (field) {
+            case "priority", "priorityName" ->
+                    buildStringPredicate(filterItem, cb, root.get("priority"), root.get("priority").get("priority"));
+            case "category", "categoryName" ->
+                    buildStringPredicate(filterItem, cb, root.get("category"), root.get("category").get("name"));
+            case "status", "statusName" ->
+                    buildStringPredicate(filterItem, cb, root.get("status"), root.get("status").get("status"));
+            case "requesterEmail" ->
+                    buildStringPredicate(filterItem, cb, root.get("requesterUser"), root.get("requesterUser").get("email"));
+            case "title" -> buildStringPredicate(filterItem, cb, root.get("title"), root.get("title"));
+            case "description" ->
+                    buildStringPredicate(filterItem, cb, root.get("description"), root.get("description"));
+            default -> throw new IllegalArgumentException("Unsupported filter field: " + field);
         };
+    }
+
+    private Predicate buildStringPredicate(
+            FilterItemRequest filterItem,
+            CriteriaBuilder cb,
+            Path<?> nullCheckPath,
+            Path<String> stringPath
+    ) {
+        FilterOperation op = filterItem.getOperation();
+        if (op == FilterOperation.IS_NULL) {
+            return cb.isNull(nullCheckPath);
+        }
+        if (op == FilterOperation.IS_NOT_NULL) {
+            return cb.isNotNull(nullCheckPath);
+        }
+
+        String normalized = filterItem.getValue() == null
+                ? ""
+                : filterItem.getValue().toString().trim().toLowerCase();
+
+        return switch (op) {
+            case EQUAL -> cb.equal(cb.lower(stringPath), normalized);
+            case NOT_EQUAL -> cb.notEqual(cb.lower(stringPath), normalized);
+            case CONTAINS -> cb.like(cb.lower(stringPath), "%" + normalized + "%");
+            case GREATER_THAN, SMALLER_THAN, IN ->
+                    throw new IllegalArgumentException("Operation " + op + " is not supported for field " + filterItem.getField());
+            default -> throw new IllegalArgumentException("Unsupported operation: " + op);
+        };
+    }
+
+    private Predicate buildDatePredicate(FilterItemRequest filterItem, CriteriaBuilder cb, Root<Ticket> root) {
+        Path<LocalDateTime> datePath = root.get("createdAt");
+        FilterOperation op = filterItem.getOperation();
+
+        if (op == FilterOperation.IS_NULL) {
+            return cb.isNull(datePath);
+        }
+        if (op == FilterOperation.IS_NOT_NULL) {
+            return cb.isNotNull(datePath);
+        }
+        if (op != FilterOperation.EQUAL
+                && op != FilterOperation.NOT_EQUAL
+                && op != FilterOperation.GREATER_THAN
+                && op != FilterOperation.SMALLER_THAN) {
+            throw new IllegalArgumentException("Operation " + op + " is not supported for createdAt");
+        }
+
+        String raw = filterItem.getValue() == null ? "" : filterItem.getValue().toString().trim();
+        if (raw.isEmpty()) {
+            throw new IllegalArgumentException("Date value is required for createdAt");
+        }
+
+        LocalDate dateOnly;
+        try {
+            dateOnly = LocalDate.parse(raw);
+        } catch (DateTimeParseException ignored) {
+            dateOnly = null;
+        }
+        if (dateOnly != null) {
+            LocalDateTime startOfDay = dateOnly.atStartOfDay();
+            LocalDateTime nextDayStart = dateOnly.plusDays(1).atStartOfDay();
+            return switch (op) {
+                case EQUAL -> cb.and(
+                        cb.greaterThanOrEqualTo(datePath, startOfDay),
+                        cb.lessThan(datePath, nextDayStart)
+                );
+                case NOT_EQUAL -> cb.or(
+                        cb.lessThan(datePath, startOfDay),
+                        cb.greaterThanOrEqualTo(datePath, nextDayStart)
+                );
+                case GREATER_THAN -> cb.greaterThanOrEqualTo(datePath, nextDayStart);
+                case SMALLER_THAN -> cb.lessThan(datePath, startOfDay);
+                default -> throw new IllegalArgumentException("Operation " + op + " is not supported for createdAt");
+            };
+        }
+
+        LocalDateTime dateTime = parseDateTime(raw);
+        return switch (op) {
+            case EQUAL -> cb.equal(datePath, dateTime);
+            case NOT_EQUAL -> cb.notEqual(datePath, dateTime);
+            case GREATER_THAN -> cb.greaterThan(datePath, dateTime);
+            case SMALLER_THAN -> cb.lessThan(datePath, dateTime);
+            default -> throw new IllegalArgumentException("Operation " + op + " is not supported for createdAt");
+        };
+    }
+
+    private LocalDateTime parseDateTime(String raw) {
+        try {
+            return LocalDateTime.parse(raw);
+        } catch (DateTimeParseException ignored) {
+        }
+        try {
+            return OffsetDateTime.parse(raw).toLocalDateTime();
+        } catch (DateTimeParseException ignored) {
+        }
+        try {
+            return Instant.parse(raw).atZone(ZoneId.systemDefault()).toLocalDateTime();
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("Invalid date format for createdAt: " + raw);
+        }
     }
 
 
@@ -235,7 +326,7 @@ public class TicketService {
         return savedViewsRepository.save(build);
     }
 
-    public List<SavedView> getSavedViews(){
+    public List<SavedView> getSavedViews() {
         return savedViewsRepository.findAll();
     }
 
@@ -252,7 +343,7 @@ public class TicketService {
         return savedViewsRepository.save(newView);
     }
 
-    public void deleteView(Long viewId){
+    public void deleteView(Long viewId) {
         SavedView old = savedViewsRepository.findById(viewId).orElseThrow(
                 () -> new ResourceNotFoundException("View not found")
         );

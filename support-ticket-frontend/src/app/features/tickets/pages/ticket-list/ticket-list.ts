@@ -4,6 +4,7 @@ import { RouterLink, Router } from '@angular/router';
 
 import { Ticket as TicketModel } from '../../../../core/models/ticket.model';
 import { GridFilterModel } from '../../../../core/models/filter-model';
+import { LookupOption } from '../../../../core/models/lookup-option.model';
 import { SavedView, SavedViewFormValue } from '../../../../core/models/saved-view.model';
 import { Ticket as TicketService } from '../../../../core/services/ticket';
 import { FilterService } from '../../../../core/services/filter';
@@ -39,11 +40,25 @@ export class TicketList implements OnInit {
   isFilterOpen = model(false);
   filterController = viewChild(FilterComponent);
   savedViews = signal<SavedView[]>([]);
+  priorities = signal<LookupOption[]>([]);
+  categories = signal<LookupOption[]>([]);
   selectedSavedViewId = signal<string>('');
   viewNameDraft = signal<string>('');
   viewBusy = signal<boolean>(false);
   viewStatusMessage = signal<string>('');
   viewErrorMessage = signal<string>('');
+  prioritySelectOptions = computed<SelectOption[]>(() =>
+    this.priorities().map((priority) => ({
+      displayValue: priority.name,
+      returnValue: priority.name,
+    })),
+  );
+  categorySelectOptions = computed<SelectOption[]>(() =>
+    this.categories().map((category) => ({
+      displayValue: category.name,
+      returnValue: category.name,
+    })),
+  );
   selectedSavedViewLabel = computed<string>(() => {
     const id = this.selectedSavedViewId();
     const match = this.savedViews().find((view) => String(view.id) === id);
@@ -102,6 +117,29 @@ export class TicketList implements OnInit {
   ngOnInit(): void {
     this.loadTickets();
     this.loadSavedViews();
+    this.loadFilterLookups();
+  }
+
+  loadFilterLookups(): void {
+    this.ticketService.getPriorities().subscribe({
+      next: (priorities) => {
+        this.priorities.set(priorities);
+        this.cdr.markForCheck();
+      },
+      error: (error: unknown) => {
+        console.error('PRIORITIES ERROR:', error);
+      },
+    });
+
+    this.ticketService.getCategories().subscribe({
+      next: (categories) => {
+        this.categories.set(categories);
+        this.cdr.markForCheck();
+      },
+      error: (error: unknown) => {
+        console.error('CATEGORIES ERROR:', error);
+      },
+    });
   }
 
   loadSavedViews(): void {

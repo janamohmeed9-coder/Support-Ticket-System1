@@ -62,7 +62,7 @@
               </td>
               <td>
                 <app-select-list
-                  [options]="operationOptions"
+                  [options]="getOperationOptions(rowData.firstFilter.field)"
                   [value]="rowData.firstFilter.operation"
                   ariaLabel="Filter operation"
                   (valueChange)="updateOperation(rowData.id, $any($event))"
@@ -71,6 +71,21 @@
               <td>
                 @if (isNullaryOperation(rowData.firstFilter.operation)) {
                   <span class="nullary-placeholder">—</span>
+                } @else if (isDateField(rowData.firstFilter.field)) {
+                  <input
+                    type="date"
+                    class="filter-value-input filter-date-input"
+                    aria-label="Filter date value"
+                    [ngModel]="toDateInputValue(rowData.firstFilter.value)"
+                    (ngModelChange)="updateValue(rowData.id, $event)"
+                  />
+                } @else if (usesLookupSelect(rowData.firstFilter.field, rowData.firstFilter.operation)) {
+                  <app-select-list
+                    [options]="getLookupOptions(rowData.firstFilter.field)"
+                    [value]="'' + (rowData.firstFilter.value ?? '')"
+                    ariaLabel="Filter lookup value"
+                    (valueChange)="updateValue(rowData.id, $event)"
+                  />
                 } @else {
                   <input
                     type="text"

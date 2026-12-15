@@ -22,7 +22,6 @@ export enum FilterOperations{
   IS_NOT_NULL = "IS_NOT_NULL",
   IS_NULL = "IS_NULL",
   CONTAINS = "CONTAINS",
-  IN = "IN",
   NOT_EQUAL = "NOT_EQUAL",
   GREATER_THAN = "GREATER_THAN",
   SMALLER_THAN = "SMALLER_THAN"

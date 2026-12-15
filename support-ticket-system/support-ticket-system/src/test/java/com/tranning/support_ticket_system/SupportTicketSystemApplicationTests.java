@@ -10,6 +10,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDate;
+
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -316,6 +318,254 @@ class SupportTicketSystemApplicationTests {
 
 		mockMvc.perform(delete("/api/filters/{id}", viewId))
 				.andExpect(status().isOk());
+	}
+
+	@Test
+	void ticketFilterSupportsPriorityCategoryDateAndErrorHandling() throws Exception {
+		mockMvc.perform(post("/api/auth/signup")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "email": "filtertest@example.com",
+								  "password": "password123"
+								}
+								"""))
+				.andExpect(status().isCreated());
+
+		JsonNode priorities = objectMapper.readTree(
+				mockMvc.perform(get("/api/priorities"))
+						.andExpect(status().isOk())
+						.andReturn()
+						.getResponse()
+						.getContentAsString()
+		);
+		long lowPriorityId = findLookupId(priorities, "LOW");
+		long highPriorityId = findLookupId(priorities, "HIGH");
+
+		JsonNode categories = objectMapper.readTree(
+				mockMvc.perform(get("/api/categories"))
+						.andExpect(status().isOk())
+						.andReturn()
+						.getResponse()
+						.getContentAsString()
+		);
+		long bugCategoryId = findLookupId(categories, "BUG");
+		long securityCategoryId = findLookupId(categories, "SECURITY");
+
+		mockMvc.perform(post("/api/tickets")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "title": "Filter High Bug",
+								  "description": "High priority bug for filter integration test.",
+								  "requesterEmail": "filtertest@example.com",
+								  "priorityId": %d,
+								  "categoryId": %d
+								}
+								""".formatted(highPriorityId, bugCategoryId)))
+				.andExpect(status().isCreated());
+
+		mockMvc.perform(post("/api/tickets")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "title": "Filter Low Security",
+								  "description": "Low priority security ticket for filter integration test.",
+								  "requesterEmail": "filtertest@example.com",
+								  "priorityId": %d,
+								  "categoryId": %d
+								}
+								""".formatted(lowPriorityId, securityCategoryId)))
+				.andExpect(status().isCreated());
+
+		// Priority filtering (case-insensitive EQUAL and NOT_EQUAL)
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "priorityName", "operation": "EQUAL", "value": "high" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Filter High Bug")))
+				.andExpect(jsonPath("$[?(@.title == 'Filter Low Security')]", hasSize(0)));
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "priorityName", "operation": "NOT_EQUAL", "value": "HIGH" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Filter Low Security")))
+				.andExpect(jsonPath("$[?(@.title == 'Filter High Bug')]", hasSize(0)));
+
+		// Category filtering (categoryName, legacy category alias, CONTAINS)
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "categoryName", "operation": "EQUAL", "value": "BUG" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Filter High Bug")))
+				.andExpect(jsonPath("$[?(@.title == 'Filter Low Security')]", hasSize(0)));
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "category", "operation": "EQUAL", "value": "SECURITY" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Filter Low Security")))
+				.andExpect(jsonPath("$[?(@.title == 'Filter High Bug')]", hasSize(0)));
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "categoryName", "operation": "CONTAINS", "value": "sec" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Filter Low Security")));
+
+		// Date filtering (LocalDate calendar-day semantics + ISO LocalDateTime + invalid date 400)
+		String today = LocalDate.now().toString();
+		String yesterday = LocalDate.now().minusDays(1).toString();
+		String tomorrow = LocalDate.now().plusDays(1).toString();
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "createdAt", "operation": "EQUAL", "value": "%s" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								""".formatted(today)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Filter High Bug")))
+				.andExpect(jsonPath("$[*].title", hasItem("Filter Low Security")));
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "createdAt", "operation": "GREATER_THAN", "value": "%s" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								""".formatted(yesterday)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Filter High Bug")));
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "createdAt", "operation": "GREATER_THAN", "value": "%s" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								""".formatted(today)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(0)));
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "createdAt", "operation": "SMALLER_THAN", "value": "%s" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								""".formatted(tomorrow)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Filter High Bug")));
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "createdAt", "operation": "SMALLER_THAN", "value": "%s" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								""".formatted(today)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(0)));
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "createdAt", "operation": "GREATER_THAN", "value": "2020-01-01T00:00:00" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Filter High Bug")));
+
+		mockMvc.perform(post("/api/tickets/filter")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								[
+								  {
+								    "firstFilter": { "field": "createdAt", "operation": "EQUAL", "value": "not-a-date" },
+								    "relation": "NULL",
+								    "children": []
+								  }
+								]
+								"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").exists());
+	}
+
+	private long findLookupId(JsonNode items, String name) {
+		for (JsonNode item : items) {
+			if (name.equals(item.get("name").asText())) {
+				return item.get("id").asLong();
+			}
+		}
+		throw new AssertionError("Lookup item not found: " + name);
 	}
 
 }

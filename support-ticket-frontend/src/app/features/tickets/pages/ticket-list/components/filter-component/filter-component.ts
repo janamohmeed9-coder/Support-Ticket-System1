@@ -25,6 +25,8 @@ export class FilterComponent {
 
   filters = signal<GridFilterModel[]>([]);
   columnNames = input.required<string[]>();
+  priorityOptions = input<SelectOption[]>([]);
+  categoryOptions = input<SelectOption[]>([]);
   activeViewId = input<string>('');
   activeViewLabel = input<string>('');
   viewName = model<string>('');
@@ -49,12 +51,22 @@ export class FilterComponent {
     })),
   );
 
-  protected readonly operationOptions: SelectOption[] = Object.entries(FilterOperations).map(
-    ([key, value]) => ({
-      returnValue: key,
-      displayValue: value,
-    }),
-  );
+  private readonly dateOperations: FilterOperations[] = [
+    FilterOperations.EQUAL,
+    FilterOperations.NOT_EQUAL,
+    FilterOperations.GREATER_THAN,
+    FilterOperations.SMALLER_THAN,
+    FilterOperations.IS_NULL,
+    FilterOperations.IS_NOT_NULL,
+  ];
+
+  private readonly textOperations: FilterOperations[] = [
+    FilterOperations.EQUAL,
+    FilterOperations.NOT_EQUAL,
+    FilterOperations.CONTAINS,
+    FilterOperations.IS_NULL,
+    FilterOperations.IS_NOT_NULL,
+  ];
 
   protected readonly relationOptions: SelectOption[] = Object.entries(FilterRelation)
     .filter(([, value]) => value !== FilterRelation.NULL)
@@ -83,6 +95,45 @@ export class FilterComponent {
 
   protected isNullaryOperation(operation: FilterOperations): boolean {
     return operation === FilterOperations.IS_NULL || operation === FilterOperations.IS_NOT_NULL;
+  }
+
+  protected isDateField(field: string): boolean {
+    return field === 'createdAt';
+  }
+
+  protected getOperationOptions(field: string): SelectOption[] {
+    return this.getAllowedOperations(field).map((op) => ({
+      returnValue: op,
+      displayValue: op,
+    }));
+  }
+
+  protected getLookupOptions(field: string): SelectOption[] {
+    if (field === 'priorityName' || field === 'priority') {
+      return this.priorityOptions();
+    }
+    if (field === 'categoryName' || field === 'category') {
+      return this.categoryOptions();
+    }
+    return [];
+  }
+
+  protected usesLookupSelect(field: string, operation: FilterOperations): boolean {
+    return (
+      (operation === FilterOperations.EQUAL || operation === FilterOperations.NOT_EQUAL) &&
+      this.getLookupOptions(field).length > 0
+    );
+  }
+
+  protected toDateInputValue(value: unknown): string {
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+      return value.slice(0, 10);
+    }
+    return '';
+  }
+
+  private getAllowedOperations(field: string): FilterOperations[] {
+    return this.isDateField(field) ? this.dateOperations : this.textOperations;
   }
 
   protected onNodeCollapse(event: { node?: TreeNode<GridFilterModel> }): void {
@@ -158,26 +209,68 @@ export class FilterComponent {
 
   protected updateField(id: string, field: string): void {
     this.commitFilters((current) =>
-      this.updateFilterNode(current, id, (node) => ({
-        ...node,
-        firstFilter: {
-          ...node.firstFilter,
-          field,
-        },
-      })),
+      this.updateFilterNode(current, id, (node) => {
+        const previousField = node.firstFilter.field;
+        const allowedOperations = this.getAllowedOperations(field);
+        const nextOperation = allowedOperations.includes(node.firstFilter.operation)
+          ? node.firstFilter.operation
+          : FilterOperations.EQUAL;
+
+        let nextValue: GridFilterModel['firstFilter']['value'];
+        if (this.isNullaryOperation(nextOperation)) {
+          nextValue = null;
+        } else if (this.usesLookupSelect(field, nextOperation)) {
+          nextValue = this.getLookupOptions(field)[0].returnValue;
+        } else if (
+          this.isDateField(field) ||
+          this.isDateField(previousField) ||
+          this.getLookupOptions(previousField).length > 0
+        ) {
+          nextValue = '';
+        } else {
+          nextValue = node.firstFilter.value ?? '';
+        }
+
+        return {
+          ...node,
+          firstFilter: {
+            ...node.firstFilter,
+            field,
+            operation: nextOperation,
+            value: nextValue,
+          },
+        };
+      }),
     );
   }
 
   protected updateOperation(id: string, operation: FilterOperations): void {
     this.commitFilters((current) =>
-      this.updateFilterNode(current, id, (node) => ({
-        ...node,
-        firstFilter: {
-          ...node.firstFilter,
-          operation,
-          value: this.isNullaryOperation(operation) ? null : (node.firstFilter.value ?? ''),
-        },
-      })),
+      this.updateFilterNode(current, id, (node) => {
+        const field = node.firstFilter.field;
+        let nextValue: GridFilterModel['firstFilter']['value'];
+
+        if (this.isNullaryOperation(operation)) {
+          nextValue = null;
+        } else if (this.usesLookupSelect(field, operation)) {
+          const lookupOptions = this.getLookupOptions(field);
+          const currentValue =
+            typeof node.firstFilter.value === 'string' ? node.firstFilter.value : '';
+          const matchesOption = lookupOptions.some((opt) => opt.returnValue === currentValue);
+          nextValue = matchesOption ? currentValue : lookupOptions[0].returnValue;
+        } else {
+          nextValue = node.firstFilter.value ?? '';
+        }
+
+        return {
+          ...node,
+          firstFilter: {
+            ...node.firstFilter,
+            operation,
+            value: nextValue,
+          },
+        };
+      }),
     );
   }
 
@@ -248,12 +341,17 @@ export class FilterComponent {
   }
 
   private createDefaultFilter(): GridFilterModel {
+    const defaultField = this.columnNames().at(0) ?? '';
+    const defaultValue = this.usesLookupSelect(defaultField, FilterOperations.EQUAL)
+      ? this.getLookupOptions(defaultField)[0].returnValue
+      : '';
+
     return {
       id: this.generateId(),
       firstFilter: {
-        field: this.columnNames().at(0) ?? '',
+        field: defaultField,
         operation: FilterOperations.EQUAL,
-        value: '',
+        value: defaultValue,
       },
       relation: FilterRelation.NULL,
       children: [],

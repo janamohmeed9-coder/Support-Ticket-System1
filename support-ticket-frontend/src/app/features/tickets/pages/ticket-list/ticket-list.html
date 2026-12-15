@@ -62,7 +62,9 @@
         <app-filter-component
           [(isOpen)]="isFilterOpen"
           [(viewName)]="viewNameDraft"
-          [columnNames]="['title', 'description', 'requesterEmail', 'category', 'priorityName', 'createdAt', 'categoryName', 'statusName']"
+          [columnNames]="['title', 'description', 'requesterEmail', 'priorityName', 'categoryName', 'statusName', 'createdAt']"
+          [priorityOptions]="prioritySelectOptions()"
+          [categoryOptions]="categorySelectOptions()"
           [activeViewId]="selectedSavedViewId()"
           [activeViewLabel]="selectedSavedViewLabel()"
           [viewBusy]="viewBusy()"

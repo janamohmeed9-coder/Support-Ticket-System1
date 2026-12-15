@@ -274,4 +274,119 @@ describe('FilterComponent', () => {
     expect(component.viewName()).toBe('');
     expect(cleared).toBe(true);
   });
+
+  it('should exclude IN operation from FilterOperations and rendered operation dropdown', () => {
+    expect(Object.values(FilterOperations)).not.toContain('IN');
+
+    clickButtonByText('Add filter');
+    const opSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Filter operation"]',
+    ) as HTMLSelectElement;
+    const opValues = Array.from(opSelect.options).map((o) => o.value);
+    expect(opValues).not.toContain('IN');
+  });
+
+  it('should render lookup dropdown for priorityName and categoryName and switch to text on CONTAINS', () => {
+    fixture.componentRef.setInput('columnNames', [
+      'title',
+      'priorityName',
+      'categoryName',
+      'createdAt',
+    ]);
+    fixture.componentRef.setInput('priorityOptions', [
+      { displayValue: 'LOW', returnValue: 'LOW' },
+      { displayValue: 'MEDIUM', returnValue: 'MEDIUM' },
+      { displayValue: 'HIGH', returnValue: 'HIGH' },
+    ]);
+    fixture.componentRef.setInput('categoryOptions', [
+      { displayValue: 'BUG', returnValue: 'BUG' },
+      { displayValue: 'ENHANCEMENT', returnValue: 'ENHANCEMENT' },
+      { displayValue: 'SECURITY', returnValue: 'SECURITY' },
+    ]);
+    fixture.detectChanges();
+
+    clickButtonByText('Add filter');
+
+    const fieldSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Filter field"]',
+    ) as HTMLSelectElement;
+    fieldSelect.value = 'priorityName';
+    fieldSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(component.filters()[0].firstFilter.value).toBe('LOW');
+
+    const opSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Filter operation"]',
+    ) as HTMLSelectElement;
+    const priorityOps = Array.from(opSelect.options).map((o) => o.value);
+    expect(priorityOps).not.toContain('GREATER_THAN');
+    expect(priorityOps).not.toContain('SMALLER_THAN');
+    expect(priorityOps).not.toContain('IN');
+
+    const priorityValueSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Filter lookup value"]',
+    ) as HTMLSelectElement;
+    expect(priorityValueSelect).toBeTruthy();
+    expect(Array.from(priorityValueSelect.options).map((o) => o.value)).toEqual([
+      'LOW',
+      'MEDIUM',
+      'HIGH',
+    ]);
+
+    fieldSelect.value = 'categoryName';
+    fieldSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const categoryValueSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Filter lookup value"]',
+    ) as HTMLSelectElement;
+    expect(Array.from(categoryValueSelect.options).map((o) => o.value)).toEqual([
+      'BUG',
+      'ENHANCEMENT',
+      'SECURITY',
+    ]);
+
+    opSelect.value = FilterOperations.CONTAINS;
+    opSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('select[aria-label="Filter lookup value"]'),
+    ).toBeNull();
+    expect(fixture.nativeElement.querySelector('.filter-value-input')).toBeTruthy();
+  });
+
+  it('should render date input and date operations for createdAt without CONTAINS or IN', () => {
+    fixture.componentRef.setInput('columnNames', ['title', 'createdAt']);
+    fixture.detectChanges();
+
+    clickButtonByText('Add filter');
+
+    const fieldSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Filter field"]',
+    ) as HTMLSelectElement;
+    fieldSelect.value = 'createdAt';
+    fieldSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const opSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Filter operation"]',
+    ) as HTMLSelectElement;
+    const dateOps = Array.from(opSelect.options).map((o) => o.value);
+    expect(dateOps).toContain(FilterOperations.GREATER_THAN);
+    expect(dateOps).toContain(FilterOperations.SMALLER_THAN);
+    expect(dateOps).not.toContain('CONTAINS');
+    expect(dateOps).not.toContain('IN');
+
+    const dateInput = fixture.nativeElement.querySelector(
+      'input[type="date"]',
+    ) as HTMLInputElement;
+    expect(dateInput).toBeTruthy();
+    dateInput.value = '2026-12-10';
+    dateInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.filters()[0].firstFilter.value).toBe('2026-12-10');
+  });
 });

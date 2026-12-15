@@ -104,6 +104,16 @@ describe('TicketList', () => {
 
     httpMock.expectOne('http://localhost:8080/api/tickets').flush(mockTickets);
     httpMock.expectOne('http://localhost:8080/api/filters').flush(mockSavedViews);
+    httpMock.expectOne('http://localhost:8080/api/priorities').flush([
+      { id: 1, name: 'LOW' },
+      { id: 2, name: 'MEDIUM' },
+      { id: 3, name: 'HIGH' },
+    ]);
+    httpMock.expectOne('http://localhost:8080/api/categories').flush([
+      { id: 1, name: 'BUG' },
+      { id: 2, name: 'ENHANCEMENT' },
+      { id: 3, name: 'SECURITY' },
+    ]);
     fixture.detectChanges();
     await fixture.whenStable();
   });
@@ -128,6 +138,16 @@ describe('TicketList', () => {
 
     expect(optionLabels).toEqual(['All Views', 'View #1', 'My Open Bugs']);
     expect(optionValues).toEqual(['', '1', '2']);
+    expect(component.prioritySelectOptions().map((o) => o.returnValue)).toEqual([
+      'LOW',
+      'MEDIUM',
+      'HIGH',
+    ]);
+    expect(component.categorySelectOptions().map((o) => o.returnValue)).toEqual([
+      'BUG',
+      'ENHANCEMENT',
+      'SECURITY',
+    ]);
   });
 
   it('should apply saved view filters and load filtered tickets on selection', () => {

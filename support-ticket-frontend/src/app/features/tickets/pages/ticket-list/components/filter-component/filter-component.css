@@ -257,6 +257,10 @@
   border-color: #df793d;
 }
 
+.filter-date-input {
+  width: 150px;
+}
+
 .empty-filters {
   text-align: center;
   color: #99948b;
