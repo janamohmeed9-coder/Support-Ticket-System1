@@ -2,12 +2,15 @@
 package com.tranning.support_ticket_system.controllers;
 
 import com.tranning.support_ticket_system.dto.request.CreateTicketRequest;
+import com.tranning.support_ticket_system.dto.request.FilterRequest;
 import com.tranning.support_ticket_system.dto.response.TicketResponse;
+import com.tranning.support_ticket_system.entity.Ticket;
+import com.tranning.support_ticket_system.repository.TicketRepository;
 import com.tranning.support_ticket_system.service.TicketService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,6 +30,12 @@ public class TicketController {
             return ticketService.findTicketsContaining(title);
         }
         return ticketService.getAllTickets();
+    }
+
+
+    @GetMapping("filter")
+    public List<Ticket> getAllTickets(@RequestBody List<FilterRequest> req) {
+        return ticketService.findByFilter(req);
     }
 
     // CREATE TICKET

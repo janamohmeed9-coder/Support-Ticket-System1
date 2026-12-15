@@ -13,12 +13,16 @@ import com.tranning.support_ticket_system.repository.PriorityRepository;
 import com.tranning.support_ticket_system.repository.StatusRepository;
 import com.tranning.support_ticket_system.repository.TicketRepository;
 import com.tranning.support_ticket_system.repository.UserRepository;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -129,6 +133,7 @@ public class TicketService {
         return mapToResponse(ticket);
     }
 
+    @Transactional(readOnly = true)
     public List<TicketResponse> findTicketsContaining(String text) {
         List<Ticket> tickets = ticketRepository.findAllByTitleContainingIgnoreCase(text.toLowerCase());
         return tickets.stream().map(ticket -> {
@@ -136,33 +141,83 @@ public class TicketService {
         }).toList();
     }
 
-//    public Specification<Ticket> findTicketsByCustomFilter(List<FilterRequest> req, Specification<Ticket> spec) {
-//        return (root, query, cb) -> {
-//            for (FilterRequest filter : req) {
-//                FilterItemRequest filterItem = filter.getFirstFilter();
-//                switch (filterItem.getOperation()) {
-//                    case EQUAL -> {
-//                        cb.equal(root.get(filterItem.getField()), filterItem.getValue());
-//                    }
-//                    case NOT_EQUAL -> {
-//                        cb.notEqual(root.get(filterItem.getField()), filterItem.getValue());
-//                    }
-//                    case IN -> {
-//                        assert true :"in Is not implemented";
-//                    }
-//                    case IS_NULL -> {
-//                        cb.isNull(root.get(filterItem.getField()));
-//                    }
-//                    case IS_NOT_NULL -> {
-//                        cb.isNotNull(root.get(filterItem.getField()));
-//                    }
-//                    case GREATER_THAN -> {
-//                        cb.greaterThan(root.get(filterItem.getField()).as(LocalDateTime.class), filterItem.getValue());
-//                    }
-//                }
+    public List<Ticket> findByFilter(List<FilterRequest> req) {
+        Specification<Ticket> ticketsByCustomFilter = getFilterSpecification(req);
+        System.out.println(ticketsByCustomFilter);
+        return ticketRepository.findAll(ticketsByCustomFilter);
+    }
+
+    public Specification<Ticket> getFilterSpecification(List<FilterRequest> req) {
+        return (root, query, cb) -> {
+            for (FilterRequest filter : req) {
+                FilterItemRequest filterItem = filter.getFirstFilter();
+                Predicate rightHandTerm = getOperationBuilder(filterItem, cb, root);
+                if (filter.getChildren() != null && !filter.getChildren().isEmpty()&& filter.getRelation() != FilterRelation.NULL) {
+                    List<Predicate> childrenPredicates = new ArrayList<>();
+                    getChildrenPredicate(childrenPredicates, filter.getChildren(), cb, root);
+                    for (Predicate p: childrenPredicates){
+                        switch (filter.getRelation()){
+                            case AND -> {
+                                return cb.and(rightHandTerm, p);
+                            }
+                            case OR -> {
+                                return cb.or(rightHandTerm, p);
+                            }
+                        }
+                    }
+                }
+                return rightHandTerm;
+            }
+            return null;
+        };
+    }
+
+    private void getChildrenPredicate(List<Predicate> predicates, List<FilterRequest> filters, CriteriaBuilder cb, Root<Ticket> root){
+        for (FilterRequest filter: filters){
+            predicates.add(getOperationBuilder(filter.getFirstFilter(), cb , root));
+            if (filter.getChildren() != null && !filter.getChildren().isEmpty()){
+                getChildrenPredicate(predicates, filter.getChildren(), cb, root);
+            }
+        }
+    }
+
+    private Predicate getOperationBuilder(FilterItemRequest filterItem, CriteriaBuilder cb, Root<Ticket> root) {
+        if (filterItem.getField().equals("requesterEmail")) {
+            User user = userRepository.findByEmailIgnoreCase((String) filterItem.getValue()).orElseThrow(() -> new ResourceNotFoundException("email " + filterItem.getValue() + " is not found"));
+            filterItem.setField("requesterUser");
+            filterItem.setValue(user);
+        }
+//        switch (filterItem.getField()){
+//            case "requesterEmail" -> {
+//                User user = userRepository.findByEmailIgnoreCase((String) filterItem.getValue()).orElseThrow(() -> new ResourceNotFoundException("email " + filterItem.getValue() + " is not found"));
+//                filterItem.setField("requesterUser");
+//                filterItem.setValue(user);
 //            }
+//            case
 //        }
-//    }
+        return switch (filterItem.getOperation()) {
+            case EQUAL -> cb.equal(root.get(filterItem.getField()), filterItem.getValue());
+
+            case NOT_EQUAL -> cb.notEqual(root.get(filterItem.getField()), filterItem.getValue());
+
+            case IS_NULL -> cb.isNull(root.get(filterItem.getField()));
+
+            case IS_NOT_NULL -> cb.isNotNull(root.get(filterItem.getField()));
+
+            case GREATER_THAN ->
+                    cb.greaterThan(root.get(filterItem.getField()).as(LocalDateTime.class), (LocalDateTime) filterItem.getValue());
+
+            case SMALLER_THAN ->
+                    cb.lessThan(root.get(filterItem.getField()).as(LocalDateTime.class), (LocalDateTime) filterItem.getValue());
+
+            case CONTAINS -> cb.like(root.get(filterItem.getField()), "%" + filterItem.getValue() + "%");
+
+            case IN -> throw new UnsupportedOperationException();
+
+            default -> throw new UnsupportedOperationException();
+        };
+    }
+
 
     private User resolveRequesterUser(CreateTicketRequest request) {
         if (request.getRequesterUserId() != null) {

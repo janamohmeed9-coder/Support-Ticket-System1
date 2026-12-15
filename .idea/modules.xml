@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/Support-Ticket-System1.iml" filepath="$PROJECT_DIR$/.idea/Support-Ticket-System1.iml" />
+      <module fileurl="file://$PROJECT_DIR$/support-ticket-frontend/support-ticket-frontend.iml" filepath="$PROJECT_DIR$/support-ticket-frontend/support-ticket-frontend.iml" />
     </modules>
   </component>
 </project>
