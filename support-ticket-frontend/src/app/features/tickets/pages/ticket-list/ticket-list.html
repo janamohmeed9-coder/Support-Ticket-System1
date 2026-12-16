@@ -41,13 +41,12 @@
 
     <div class="priority-filters" role="group" aria-label="Filter by priority">
       <div class="filter-container">
-        <div class="flex gap-2">
+        <div class="flex gap-2 items-center justify-center">
           <app-secondary-button (click)="handleGetMyTickets()">Get My tickets</app-secondary-button>
           <app-secondary-button (click)="handleOpenFilterPanel()">Filter</app-secondary-button>
           <app-select-list
             [options]="savedViewOptions()"
             [value]="selectedSavedViewId()"
-            ariaLabel="Saved filter views"
             (valueChange)="handleSavedViewChange($event)"
           ></app-select-list>
           @if (selectedSavedViewId()) {
